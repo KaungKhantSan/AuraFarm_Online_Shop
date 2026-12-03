@@ -1,8 +1,8 @@
-import { json, Response } from "express";
+import { Request, Response } from "express";
 import { AuthRequest } from "../middlewares/authMiddleware";
 import aysncHandler from "../utils/asyncHandler";
 import Stripe from "stripe";
-import { OrderItem } from "../models/orderSchema";
+import Order, { OrderItem } from "../models/orderSchema";
 import TempCart from "../models/tempCart";
 
 //@route method - POST | path - api/create-order
@@ -54,5 +54,33 @@ export const CreateOrderSession = aysncHandler(
     });
 
     res.status(200).json({ url: session.url });
+  },
+);
+
+//@route method - POST | path - api/order-success/session_id
+//@desc Got to purchase success page
+//@access private/Login User
+
+export const sessionCompleted = aysncHandler(
+  async (req: Request, res: Response) => {
+    const session_id = req.params.session_id;
+    if (typeof session_id !== "string") {
+      res.send(400);
+      throw new Error("Session id is not string.");
+    }
+    const session = await stripe.checkout.sessions.retrieve(session_id);
+
+    if (!session || session.payment_status !== "paid") {
+      res.send(403);
+      throw new Error("Payment not completed.");
+    }
+    const order = await Order.findOne({ stripeSessionId: session.id });
+
+    if (!order) {
+      res.status(400);
+      throw new Error("Order not found.");
+    }
+
+    res.status(200).json(order);
   },
 );

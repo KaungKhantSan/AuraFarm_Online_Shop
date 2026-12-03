@@ -16,7 +16,7 @@ dotenv.config({
 });
 
 const stripe = new Stripe(process.env.STRIPE_SECRET!);
-const endpointSecret = process.env.WEBHOOK_SECRET;
+const endpointSecret = "whsec_BgjBXijl5OcVn9pu061yat1YXoKmZV93";
 
 const app = express();
 
@@ -36,12 +36,15 @@ app.post(
     let event = req.body;
     // Get the signature sent by Stripe
     const signature = req.headers["stripe-signature"];
+    if (!signature) {
+      throw new Error("No siganature found.");
+    }
     try {
       // Verify the signature and parse the thin event notification
       event = stripe.webhooks.constructEvent(
         req.body,
-        signature!,
-        endpointSecret!,
+        signature,
+        endpointSecret,
       );
     } catch (err: any) {
       console.log(`Webhook signature verification failed.`, err.message);
@@ -94,7 +97,7 @@ app.post(
       return res.sendStatus(500);
     }
     // Return a 200 response to acknowledge receipt of the event
-    res.send();
+    res.sendStatus(200);
   },
 );
 
