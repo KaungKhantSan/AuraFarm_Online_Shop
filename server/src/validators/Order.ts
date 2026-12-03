@@ -1,4 +1,4 @@
-import { body, ValidationChain } from "express-validator";
+import { body, param, ValidationChain } from "express-validator";
 
 export const validateOrder: ValidationChain[] = [
   // Validate items array
@@ -45,4 +45,8 @@ export const validateOrder: ValidationChain[] = [
     .optional()
     .isString()
     .withMessage("Stripe Session ID must be a string"),
+];
+
+export const sessionValidator: ValidationChain[] = [
+  param("session_id").notEmpty().withMessage("Valid session id required."),
 ];

@@ -23,6 +23,7 @@ import ProductManagement from "./Pages/admin/ProductManagement.tsx";
 import UserManagement from "./Pages/admin/UserManagement.tsx";
 import DashBoard from "./Pages/admin/DashBoard.tsx";
 import { PersistGate } from "redux-persist/integration/react";
+import OrderSuccesspage from "./Pages/order/OrderSuccesspage.tsx";
 
 const router = createBrowserRouter([
   {
@@ -94,6 +95,10 @@ const router = createBrowserRouter([
             element: <DashBoard />,
           },
         ],
+      },
+      {
+        path: "/order-success",
+        element: <OrderSuccesspage />,
       },
     ],
   },

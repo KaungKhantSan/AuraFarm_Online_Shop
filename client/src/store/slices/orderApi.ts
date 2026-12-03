@@ -1,4 +1,4 @@
-import type { Orderitem } from "@/types/Order";
+import type { Order, Orderitem } from "@/types/Order";
 import { apiSlice } from "./api";
 
 export const OrderApiSlice = apiSlice.injectEndpoints({
@@ -13,7 +13,12 @@ export const OrderApiSlice = apiSlice.injectEndpoints({
         body,
       }),
     }),
+    createSession: builder.query<Order, string>({
+      query: (session_id) => ({
+        url: `/order-success/${session_id}`,
+      }),
+    }),
   }),
 });
 
-export const { useCreateOrderMutation } = OrderApiSlice;
+export const { useCreateOrderMutation, useCreateSessionQuery } = OrderApiSlice;
