@@ -18,7 +18,29 @@ export const OrderApiSlice = apiSlice.injectEndpoints({
         url: `/order-success/${session_id}`,
       }),
     }),
+    getOrderByUserId: builder.query<Order[], undefined>({
+      query: () => "/orders",
+      providesTags: ["Order"],
+    }),
+    getAllOrder: builder.query<Order[], undefined>({
+      query: () => "/orders/all",
+      providesTags: ["Order"],
+    }),
+    changeOrderStatus: builder.mutation({
+      query: ({ orderId, status }) => ({
+        url: `/orders/${orderId}`,
+        method: "PATCH",
+        body: { status },
+      }),
+      invalidatesTags: ["Order"],
+    }),
   }),
 });
 
-export const { useCreateOrderMutation, useCreateSessionQuery } = OrderApiSlice;
+export const {
+  useCreateOrderMutation,
+  useCreateSessionQuery,
+  useGetOrderByUserIdQuery,
+  useGetAllOrderQuery,
+  useChangeOrderStatusMutation,
+} = OrderApiSlice;

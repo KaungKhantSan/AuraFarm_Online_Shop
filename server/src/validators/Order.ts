@@ -50,3 +50,13 @@ export const validateOrder: ValidationChain[] = [
 export const sessionValidator: ValidationChain[] = [
   param("session_id").notEmpty().withMessage("Valid session id required."),
 ];
+
+export const orderIdValidator = [
+  param("orderId").isMongoId().withMessage("Invaild order id"),
+];
+
+export const orderStatusValidator = [
+  body("status")
+    .isIn(["pending", "paid", "shipped", "delivered", "cancelled"])
+    .withMessage("Invaild order status"),
+];
