@@ -29,11 +29,11 @@ const TopBar = ({ toggleCart }: toggleProps) => {
   );
 
   useEffect(() => {
-    if (isError) {
+    if (isError || !userInfo) {
       dispatch(removeUserInfo());
       navigate("/");
     }
-  }, [isError]);
+  }, [isError, userInfo]);
 
   const logouthandler = async () => {
     try {
@@ -68,6 +68,9 @@ const TopBar = ({ toggleCart }: toggleProps) => {
                   <DropdownMenuLabel>My Account</DropdownMenuLabel>
                   <DropdownMenuItem className={"cursor-pointer"}>
                     <Link to={"/profile"}>Profile</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <Link to={"/orders"}>View Order</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={logouthandler}

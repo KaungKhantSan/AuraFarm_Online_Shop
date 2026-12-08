@@ -8,11 +8,12 @@ export type Orderitem = {
 };
 
 export type Order = {
-  Id: string;
+  _id: string;
   userId: string;
   items: Orderitem[];
   bill: number;
   status: "paid" | "shipped" | "pending" | "cancelled" | "delivered";
   createdAt: string;
+  updatedAt: string;
   customer: string;
 };

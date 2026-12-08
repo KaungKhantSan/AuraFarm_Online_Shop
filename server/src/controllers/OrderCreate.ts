@@ -84,3 +84,46 @@ export const sessionCompleted = aysncHandler(
     res.status(200).json(order);
   },
 );
+
+//@route method - GET | path - api/orders
+//@desc Ger order by current user ID
+//@access private/Login User
+
+export const getOrderByUserId = aysncHandler(
+  async (req: AuthRequest, res: Response) => {
+    const userId = req.user?._id!;
+    const orders = await Order.find({ userId }).sort({ createdAt: -1 });
+    res.status(200).json(orders);
+  },
+);
+
+//@route method - GET | path - api/orders/all
+//@desc Get all order
+//@access private/Login User
+
+export const getAllOrder = aysncHandler(async (req: Request, res: Response) => {
+  const orders = await Order.find().sort({ createAt: -1 });
+  res.status(200).json(orders);
+});
+
+//@route method - PATCH | path - api/orders/:orderId
+//@desc Change order status
+//@access private/Login User
+
+export const updateOrderStatus = aysncHandler(
+  async (req: Request, res: Response) => {
+    const { orderId } = req.params;
+    const { status } = req.body;
+
+    const updateOrder = await Order.findByIdAndUpdate(
+      orderId,
+      { status },
+      { new: true },
+    );
+
+    if (!updateOrder) {
+      throw new Error("No order found");
+    }
+    res.status(200).json(updateOrder);
+  },
+);

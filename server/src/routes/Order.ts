@@ -1,11 +1,19 @@
 import { Router } from "express";
 import {
   CreateOrderSession,
+  getAllOrder,
+  getOrderByUserId,
   sessionCompleted,
+  updateOrderStatus,
 } from "../controllers/OrderCreate";
-import { protect } from "../middlewares/authMiddleware";
+import { isAdmin, protect } from "../middlewares/authMiddleware";
 import { validateRequest } from "../middlewares/ProductValidate";
-import { sessionValidator, validateOrder } from "../validators/Order";
+import {
+  orderIdValidator,
+  orderStatusValidator,
+  sessionValidator,
+  validateOrder,
+} from "../validators/Order";
 
 const router = Router();
 
@@ -23,6 +31,18 @@ router.get(
   sessionValidator,
   validateRequest,
   sessionCompleted,
+);
+
+router.get("/orders", protect, getOrderByUserId);
+router.get("/orders/all", protect, isAdmin, getAllOrder);
+router.patch(
+  "/orders/:orderId",
+  orderIdValidator,
+  orderStatusValidator,
+  validateRequest,
+  protect,
+  isAdmin,
+  updateOrderStatus,
 );
 
 export default router;

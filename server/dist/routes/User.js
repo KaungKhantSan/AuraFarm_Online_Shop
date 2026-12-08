@@ -1,0 +1,20 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const User_1 = require("../controllers/User");
+const User_2 = require("../validators/User");
+const UserValidate_1 = require("../middlewares/UserValidate");
+const authMiddleware_1 = require("../middlewares/authMiddleware");
+const router = (0, express_1.Router)();
+router.post("/register", User_2.UserValidator, UserValidate_1.validateUser, User_1.RegisterUser);
+router.post("/login", User_2.LoginValidator, UserValidate_1.validateUser, User_1.LoginUser);
+router.post("/logout", User_1.LogoutUser);
+router.post("/upload", User_2.ProfilePictureValidator, UserValidate_1.validateUser, authMiddleware_1.protect, User_1.UploadAvatar);
+router.get("/me", authMiddleware_1.protect, User_1.GetUserInfo);
+router.post("/emailUpdate", User_2.EmailUpdateValidator, UserValidate_1.validateUser, authMiddleware_1.protect, User_1.emailUpdate);
+router.post("/userNameUpdate", User_2.UserNameUpdateSchema, UserValidate_1.validateUser, authMiddleware_1.protect, User_1.userNameUpdate);
+router.post("/passwordUpdate", User_2.PasswordUpdateSchema, UserValidate_1.validateUser, authMiddleware_1.protect, User_1.passwordUpdate);
+router.post("/forgotPasswordReset", User_2.passwordResetEmailSchema, UserValidate_1.validateUser, User_1.passwordForgotReset);
+router.post("/reset-password/:token", User_2.forgotPasswordSchema, UserValidate_1.validateUser, authMiddleware_1.protect, User_1.resetForgotPassword);
+exports.default = router;
+//# sourceMappingURL=User.js.map

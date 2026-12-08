@@ -1,6 +1,6 @@
-import { ChartLine, Package, UserCog } from "lucide-react";
+import { ChartLine, Package, PenLine, UserCog } from "lucide-react";
 import type React from "react";
-import { Link, NavLink } from "react-router";
+import { NavLink } from "react-router";
 
 interface Page {
   name: string;
@@ -20,9 +20,14 @@ const pages: Page[] = [
     icon: <ChartLine className="w-6 h-6" />,
   },
   {
-    name: "Manage Product",
+    name: "User ManageMent",
     path: "/admin/manage-user",
     icon: <UserCog className="w-6 h-6" />,
+  },
+  {
+    name: "Order Management",
+    path: "/admin/orders-management",
+    icon: <PenLine className="w-6 h-6" />,
   },
 ];
 function SideBar() {
