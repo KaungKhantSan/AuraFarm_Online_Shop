@@ -16,11 +16,13 @@ export const RegisterUser = aysncHandler(
   async (req: Request, res: Response, next: NextFunction) => {
     const { username, email, password } = req.body;
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({
+      email: String(email).toLowerCase().trim(),
+    });
 
     if (existingUser) {
-      res.status(401);
-      throw new Error("User is already existed with this Email.");
+      res.status(409);
+      throw new Error("An account with this email already exists.");
     }
 
     const new_User = await User.create({
@@ -46,19 +48,19 @@ export const RegisterUser = aysncHandler(
 export const LoginUser = aysncHandler(async (req: Request, res: Response) => {
   const { email, password } = req.body;
 
-  const existingUser = await User.findOne({ email });
+  const existingUser = await User.findOne({
+    email: String(email).toLowerCase().trim(),
+  });
 
   if (existingUser && (await existingUser.MatchPassword(password))) {
-    //token
-
     generateToken(res, existingUser._id);
 
-    res.status(201).json({
+    res.status(200).json({
       _id: existingUser._id,
     });
   } else {
     res.status(401);
-    throw new Error("User is not Found with this Credentials.");
+    throw new Error("Email or password is incorrect.");
   }
 });
 
@@ -72,7 +74,7 @@ export const LogoutUser = aysncHandler(async (req: Request, res: Response) => {
     expires: new Date(0),
   });
 
-  res.status(200).json({ message: "User is Logout." });
+  res.status(200).json({ message: "You have been logged out." });
 });
 
 //@route method - POST | path - api/upload
@@ -84,22 +86,30 @@ export const UploadAvatar = aysncHandler(
     const { user } = req;
     const { image_url } = req.body;
 
-    const userDoc = await User.findByIdAndUpdate(user?._id);
+    const userDoc = await User.findById(user?._id);
 
-    if (userDoc?.avatar?.url) {
-      await deleteImage(userDoc.avatar.public_alt);
+    if (!userDoc) {
+      res.status(404);
+      throw new Error("User not found.");
+    }
+
+    const currentAvatar = userDoc.avatar?.[0];
+
+    if (currentAvatar?.public_alt) {
+      await deleteImage(currentAvatar.public_alt);
     }
 
     const response = await uploadSingleImage(image_url, "AuraFarming/avatar");
 
-    await User.findByIdAndUpdate(user?._id, {
-      avatar: {
+    userDoc.avatar = [
+      {
         url: response.image_url,
         public_alt: response.public_alt,
       },
-    });
+    ];
+    await userDoc.save();
 
-    res.status(201).json({ message: "Profile picture upload success." });
+    res.status(201).json({ message: "Profile picture updated." });
   },
 );
 
@@ -111,7 +121,14 @@ export const GetUserInfo = aysncHandler(
   async (req: AuthRequest, res: Response) => {
     const { user } = req;
 
-    const userDoc = await User.findById(user?._id).select("-password");
+    const userDoc = await User.findById(user?._id).select(
+      "-password -resetPasswordToken -resetPasswordTokenExpire",
+    );
+
+    if (!userDoc) {
+      res.status(404);
+      throw new Error("User not found.");
+    }
 
     res.status(200).json(userDoc);
   },
@@ -126,18 +143,18 @@ export const emailUpdate = aysncHandler(
     const { user } = req;
     const { email } = req.body;
 
-    const existingUser = await User.findOne({
-      email,
-    });
+    const normalizedEmail = String(email).toLowerCase().trim();
 
-    if (existingUser) {
-      throw new Error("Email is owned by another User.");
+    const existingUser = await User.findOne({ email: normalizedEmail });
+
+    if (existingUser && String(existingUser._id) !== String(user?._id)) {
+      res.status(409);
+      throw new Error("That email is already used by another account.");
     }
 
-    (await User.findByIdAndUpdate(user?._id, {
-      email,
-    }),
-      res.status(200).json({ message: "Email update success." }));
+    await User.findByIdAndUpdate(user?._id, { email: normalizedEmail });
+
+    res.status(200).json({ message: "Email updated." });
   },
 );
 
@@ -150,10 +167,9 @@ export const userNameUpdate = aysncHandler(
     const { user } = req;
     const { username } = req.body;
 
-    (await User.findByIdAndUpdate(user?._id, {
-      username,
-    }),
-      res.status(200).json({ message: "Username update success." }));
+    await User.findByIdAndUpdate(user?._id, { username });
+
+    res.status(200).json({ message: "Username updated." });
   },
 );
 
@@ -169,7 +185,8 @@ export const passwordUpdate = aysncHandler(
     const existingUser = await User.findById(user?._id).select("+password");
 
     if (!existingUser) {
-      throw new Error("Something went wrong!");
+      res.status(404);
+      throw new Error("User not found.");
     }
 
     const isPasswordMatched = await bcrypt.compare(
@@ -178,53 +195,70 @@ export const passwordUpdate = aysncHandler(
     );
 
     if (!isPasswordMatched) {
-      throw new Error("Old password is wrong.");
+      res.status(400);
+      throw new Error("Your current password is incorrect.");
     }
 
     existingUser.password = newPassword;
     await existingUser.save();
-    res.status(200).json({ message: "Password update success." });
+    res.status(200).json({ message: "Password updated." });
+  },
+);
+
+export const getAllUsers = aysncHandler(
+  async (_req: Request, res: Response) => {
+    const users = await User.find()
+      .select("-password -resetPasswordToken -resetPasswordTokenExpire")
+      .sort({ createdAt: -1 });
+    res.status(200).json(users);
   },
 );
 
 //@route method - POST | path - api/forgotPasswordReset
 //desc send reset forgot password email
-//access Private
+//@access Public
 
 export const passwordForgotReset = aysncHandler(
   async (req: Request, res: Response) => {
     const { email } = req.body;
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({
+      email: String(email).toLowerCase().trim(),
+    });
 
-    if (!existingUser) {
-      throw new Error("Email not found.");
-    }
+    // Respond the same way whether or not the account exists, so this endpoint
+    // cannot be used to discover which emails are registered.
+    const genericMessage =
+      "If an account exists for that email, a reset link is on its way.";
 
-    const token = existingUser.generateResetPasswordToken();
-    await existingUser.save();
-
-    const resetPasswordUrl = `${process.env.CLIENT_URl}/reset-password/${token}`;
-    const body = forgetPasswordEmailTemplate(resetPasswordUrl);
-
-    try {
-      await sendEmail({
-        receiver_mail: existingUser.email!,
-        subject: "Reset Password - Aura Farming",
-        body,
-      });
-    } catch (error) {
-      existingUser.resetPasswordToken = undefined;
-      existingUser.resetPasswordTokenExpire = undefined;
+    if (existingUser) {
+      const token = existingUser.generateResetPasswordToken();
       await existingUser.save();
+
+      const resetPasswordUrl = `${process.env.CLIENT_URL}/reset-password/${token}`;
+      const body = forgetPasswordEmailTemplate(resetPasswordUrl);
+
+      try {
+        await sendEmail({
+          receiver_mail: existingUser.email!,
+          subject: "Reset your password — Aura Farming",
+          body,
+        });
+      } catch (error) {
+        existingUser.resetPasswordToken = undefined;
+        existingUser.resetPasswordTokenExpire = undefined;
+        await existingUser.save();
+        res.status(500);
+        throw new Error("Could not send the reset email. Try again later.");
+      }
     }
 
-    res.status(200).json({ message: "Password reset Email send." });
+    res.status(200).json({ message: genericMessage });
   },
 );
 
 //@route method - POST | path - api/reset-password/token
 //desc reset the forgot password
-//access Private
+//access Public
 
 export const resetForgotPassword = aysncHandler(
   async (req: AuthRequest, res: Response) => {
@@ -241,7 +275,8 @@ export const resetForgotPassword = aysncHandler(
     });
 
     if (!user) {
-      throw new Error("Invalid token. Request email again.");
+      res.status(400);
+      throw new Error("This reset link is invalid or has expired.");
     }
 
     user.password = newPassword;
@@ -250,6 +285,6 @@ export const resetForgotPassword = aysncHandler(
 
     await user.save();
 
-    res.status(200).json({ message: "Password Changed." });
+    res.status(200).json({ message: "Password changed. You can now log in." });
   },
 );

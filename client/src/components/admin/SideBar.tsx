@@ -10,37 +10,42 @@ interface Page {
 
 const pages: Page[] = [
   {
-    name: "Manage Product",
+    name: "Manage Products",
     path: "/admin/manage-products",
-    icon: <Package className="w-6 h-6" />,
+    icon: <Package className="size-5" aria-hidden="true" />,
   },
   {
     name: "Dashboard",
     path: "/admin/dashBoard",
-    icon: <ChartLine className="w-6 h-6" />,
+    icon: <ChartLine className="size-5" aria-hidden="true" />,
   },
   {
-    name: "User ManageMent",
+    name: "User Management",
     path: "/admin/manage-user",
-    icon: <UserCog className="w-6 h-6" />,
+    icon: <UserCog className="size-5" aria-hidden="true" />,
   },
   {
     name: "Order Management",
     path: "/admin/orders-management",
-    icon: <PenLine className="w-6 h-6" />,
+    icon: <PenLine className="size-5" aria-hidden="true" />,
   },
 ];
+
 function SideBar() {
   return (
-    <nav className="h-full">
-      <div className="flex gap-2 space-y-2 flex-col pr-4">
-        {pages.map((page, index) => (
+    <nav aria-label="Admin" className="h-full">
+      <div className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0 lg:pr-4">
+        {pages.map((page) => (
           <NavLink
             to={page.path}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-4 rounded-lg font-medium text-sm py-2 ${isActive ? "bg-primary text-primary-foreground shadow" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"}`
+              `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                isActive
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              }`
             }
-            key={index}
+            key={page.path}
           >
             {page.icon}
             {page.name}

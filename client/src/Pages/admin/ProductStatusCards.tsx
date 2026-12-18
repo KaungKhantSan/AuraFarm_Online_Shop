@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package } from "lucide-react";
 
-interface ProductStatusCards {
+interface ProductStatusCardsProps {
   title: string;
   iconColor?: string;
   isLoading: boolean;
@@ -14,17 +14,21 @@ function ProductStatusCards({
   iconColor = "text-muted-foreground",
   isLoading,
   value,
-}: ProductStatusCards) {
+}: ProductStatusCardsProps) {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-sm">{title}</CardTitle>
-        <Package className={`w-4 h-4 ${iconColor}`} />
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <Package className={`size-4 shrink-0 ${iconColor}`} aria-hidden="true" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">
-          {isLoading ? <Skeleton className="w-16 h-8" /> : <span>{value}</span>}
-        </div>
+        {isLoading ? (
+          <Skeleton className="h-8 w-16" />
+        ) : (
+          <p className="text-2xl font-bold tabular-nums">{value}</p>
+        )}
       </CardContent>
     </Card>
   );

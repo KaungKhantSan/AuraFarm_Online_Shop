@@ -9,7 +9,17 @@ export const validateUser = (
   const result = validationResult(req);
 
   if (!result.isEmpty()) {
-    res.status(400).json({ error: result.array() });
+    const errors = result.array();
+    const firstMessage =
+      (errors[0] as { msg?: string } | undefined)?.msg ??
+      "Validation failed. Please check your input.";
+
+    // The response is already sent; returning prevents `next()` from running
+    // the controller and triggering "headers already sent".
+    return res.status(400).json({
+      message: firstMessage,
+      errors,
+    });
   }
 
   next();

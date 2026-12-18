@@ -10,6 +10,7 @@ import { useEffect } from "react";
 
 function ProductUpdate() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
   const {
     data: initialdata,
@@ -19,11 +20,10 @@ function ProductUpdate() {
 
   useEffect(() => {
     if (isError || !id) {
-      navigate("/admin");
+      navigate("/admin/manage-products", { replace: true });
     }
-  }, [isError]);
+  }, [isError, id, navigate]);
 
-  const navigate = useNavigate();
   const onSubmit = async (data: ProductFormInputs) => {
     try {
       const formData = new FormData();
@@ -60,11 +60,10 @@ function ProductUpdate() {
         description: "Product update successfully.",
       });
       navigate("/admin/manage-products");
-    } catch (error) {
-      console.log("Product update failed.", error);
+    } catch (error: any) {
       toast.add({
         type: "error",
-        description: "Failed to update product.",
+        description: error?.data?.message ?? "Failed to update product.",
       });
     }
   };

@@ -15,7 +15,7 @@ export interface OrderDocument extends Document {
     paymentIntentId?: string;
     stripeSessionId?: string;
     customer: string;
-    createAt: Date;
+    createdAt: Date;
     updatedAt: Date;
 }
 export declare const OrderItemSchema: mongoose.Schema<OrderItem, mongoose.Model<OrderItem, any, any, any, any, any, OrderItem>, {}, {}, {}, {}, mongoose.DefaultSchemaOptions, OrderItem, mongoose.Document<unknown, {}, OrderItem, {

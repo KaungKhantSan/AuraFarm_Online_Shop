@@ -3,7 +3,7 @@ import {
   increaseQuantity,
   removeItemInCart,
 } from "@/store/slices/cart";
-import { Minus, Plus, Trash } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useDispatch } from "react-redux";
 
 interface cartListProps {
@@ -16,6 +16,9 @@ interface cartListProps {
   productKey: string;
 }
 
+const quantityButton =
+  "grid size-8 place-items-center rounded-md border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40";
+
 function CartList({
   name,
   size,
@@ -26,43 +29,57 @@ function CartList({
   productKey,
 }: cartListProps) {
   const dispatch = useDispatch();
+
   return (
-    <div className="flex justify-between border-b pb-4 border-gray-200">
-      <div className="flex gap-2 items-center">
-        <img
-          src={image}
-          alt={name}
-          className="bg-gray-500 w-24 h-24 rounded-md"
-        />
-        <div className="flex flex-col">
-          <span className="text-sm font-bold">{name}</span>
-          <span className="text-xs font-medium text-gray-400">
-            size - {size}
-          </span>
-          <span className="text-xs font-medium text-gray-400">
-            color - {color}
-          </span>
-          <span className="font-bold mt-1 text-lg">${price}</span>
-        </div>
-      </div>
-      <div className="flex items-end flex-col justify-between">
-        <Trash
-          className="w-6 h-6 text-red-400 cursor-pointer"
-          onClick={() => dispatch(removeItemInCart(productKey))}
-        />
-        <div className="flex items-center gap-2">
+    <div className="flex gap-3 border-b border-border pb-4 last:border-b-0 last:pb-0">
+      <img
+        src={image}
+        alt={name}
+        className="size-20 shrink-0 rounded-lg bg-muted object-cover"
+      />
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{name}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Size {size} · <span className="capitalize">{color}</span>
+            </p>
+            <p className="mt-1 text-sm font-semibold">
+              ${(price * quantity).toFixed(2)}
+            </p>
+          </div>
           <button
-            className="bg-black p-2 text-white rounded-md cursor-pointer"
-            onClick={() => dispatch(increaseQuantity(productKey))}
+            type="button"
+            onClick={() => dispatch(removeItemInCart(productKey))}
+            aria-label={`Remove ${name} from cart`}
+            className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <Plus className="w-4 h-4" />
+            <Trash2 className="size-4" aria-hidden="true" />
           </button>
-          <span className="font-medium">{quantity}</span>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2">
           <button
-            className="bg-black p-2 text-white rounded-md cursor-pointer"
+            type="button"
+            className={quantityButton}
             onClick={() => dispatch(decreaseQuantity(productKey))}
+            aria-label={`Decrease quantity of ${name}`}
           >
-            <Minus className="w-4 h-4" />
+            <Minus className="size-4" aria-hidden="true" />
+          </button>
+          <span
+            className="min-w-6 text-center text-sm font-medium tabular-nums"
+            aria-label={`Quantity: ${quantity}`}
+          >
+            {quantity}
+          </span>
+          <button
+            type="button"
+            className={quantityButton}
+            onClick={() => dispatch(increaseQuantity(productKey))}
+            aria-label={`Increase quantity of ${name}`}
+          >
+            <Plus className="size-4" aria-hidden="true" />
           </button>
         </div>
       </div>

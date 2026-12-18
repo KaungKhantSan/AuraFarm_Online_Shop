@@ -33,6 +33,7 @@ const productSchema = new Schema<IProduct>(
     price: {
       type: Number,
       required: true,
+      min: 0,
     },
     category: {
       type: String,
@@ -41,6 +42,7 @@ const productSchema = new Schema<IProduct>(
     instock_count: {
       type: Number,
       required: true,
+      min: 0,
     },
     images: {
       type: [
@@ -69,6 +71,8 @@ const productSchema = new Schema<IProduct>(
     rating_count: {
       type: Number,
       required: true,
+      min: 0,
+      max: 5,
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
