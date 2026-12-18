@@ -13,6 +13,7 @@ import type {
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { SlidersHorizontal } from "lucide-react";
+import { getColorName } from "@/lib/colorName";
 
 const RATING_LABELS: Record<string, string> = {
   "": "",
@@ -145,7 +146,12 @@ function ProductFilter() {
                   onChange={() => toggleValue("color", color)}
                   checked={filter.color.includes(color)}
                 />
-                {color}
+                <span
+                  className="size-4 shrink-0 rounded-full border border-border"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                {getColorName(color)}
               </label>
             ))}
           </div>
@@ -258,7 +264,7 @@ function ProductFilter() {
         id="product-filters"
         className={`${filtersOpen ? "block" : "hidden"} lg:col-span-3 lg:block xl:col-span-2`}
       >
-        <div className="rounded-xl border border-border bg-card p-5 lg:sticky lg:top-24">
+        <div className="rounded-xl border border-border bg-card p-5 lg:sticky lg:top-40">
           {filterControls}
         </div>
       </aside>

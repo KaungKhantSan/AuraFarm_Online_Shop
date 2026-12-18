@@ -12,22 +12,22 @@ const pages: Page[] = [
   {
     name: "Manage Products",
     path: "/admin/manage-products",
-    icon: <Package className="size-5" aria-hidden="true" />,
+    icon: <Package className="size-6" aria-hidden="true" />,
   },
   {
     name: "Dashboard",
     path: "/admin/dashBoard",
-    icon: <ChartLine className="size-5" aria-hidden="true" />,
+    icon: <ChartLine className="size-6" aria-hidden="true" />,
   },
   {
     name: "User Management",
     path: "/admin/manage-user",
-    icon: <UserCog className="size-5" aria-hidden="true" />,
+    icon: <UserCog className="size-6" aria-hidden="true" />,
   },
   {
     name: "Order Management",
     path: "/admin/orders-management",
-    icon: <PenLine className="size-5" aria-hidden="true" />,
+    icon: <PenLine className="size-6" aria-hidden="true" />,
   },
 ];
 
@@ -39,7 +39,7 @@ function SideBar() {
           <NavLink
             to={page.path}
             className={({ isActive }) =>
-              `flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+              `flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                 isActive
                   ? "bg-primary text-primary-foreground shadow"
                   : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"

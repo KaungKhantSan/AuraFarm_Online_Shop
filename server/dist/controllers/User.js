@@ -68,10 +68,12 @@ exports.LoginUser = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, 
 //@route method - POST | path - api/logout
 //@desc Logout User
 //@access Public
-exports.LogoutUser = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    res.cookie("token", "", {
+exports.LogoutUser = (0, asyncHandler_1.default)((_req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    res.clearCookie("token", {
         httpOnly: true,
-        expires: new Date(0),
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
     });
     res.status(200).json({ message: "You have been logged out." });
 }));
