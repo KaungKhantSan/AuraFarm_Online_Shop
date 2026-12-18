@@ -44,18 +44,24 @@ function EmailUpdate({ email }: EmailUpdateProps) {
 
   useEffect(() => {
     form.reset({ email });
-  }, [email]);
+  }, [email, form]);
 
   return (
     <form onSubmit={form.handleSubmit(submit)} className="mt-2">
-      <FieldGroup className="w-1/2">
+      <FieldGroup className="w-full sm:w-1/2">
         <Controller
           name="email"
           control={form.control}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input {...field} id="email" aria-invalid={fieldState.invalid} />
+              <Input
+                {...field}
+                id="email"
+                type="email"
+                autoComplete="email"
+                aria-invalid={fieldState.invalid}
+              />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )}

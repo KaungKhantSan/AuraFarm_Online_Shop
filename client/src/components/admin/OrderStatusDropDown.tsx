@@ -8,6 +8,7 @@ import {
 } from "../ui/select";
 import { useChangeOrderStatusMutation } from "@/store/slices/orderApi";
 import { Check } from "lucide-react";
+import { toast } from "@/components/ui/toast";
 
 type OrderStatus = "pending" | "paid" | "shipped" | "delivered" | "cancelled";
 
@@ -16,10 +17,10 @@ interface OrderStatusDropDownProps {
   orderStatus: OrderStatus;
 }
 
-const status = [
+const statuses: { value: OrderStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "paid", label: "Paid" },
-  { value: "shipped", label: "shipped" },
+  { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -32,31 +33,42 @@ function OrderStatusDropDown({
     useState<OrderStatus>(orderStatus);
   const [changeOrderStatus, { isLoading }] = useChangeOrderStatusMutation();
 
-  const handleChange = async (status: OrderStatus) => {
-    if (status === null) return;
-    setSelectedStatus(status);
-    await changeOrderStatus({ orderId, status });
+  const handleChange = async (value: string | null) => {
+    if (!value) return;
+    const nextStatus = value as OrderStatus;
+    setSelectedStatus(nextStatus);
+    try {
+      await changeOrderStatus({ orderId, status: nextStatus }).unwrap();
+      toast.add({
+        type: "success",
+        description: `Order marked as ${nextStatus}.`,
+      });
+    } catch {
+      // Revert the optimistic change if the request fails.
+      setSelectedStatus(orderStatus);
+      toast.add({
+        type: "error",
+        description: "Could not update the order status.",
+      });
+    }
   };
 
   return (
     <Select
       value={selectedStatus}
-      onValueChange={(value) => {
-        if (value === null) return;
-        void handleChange(value);
-      }}
+      onValueChange={handleChange}
       disabled={isLoading}
     >
-      <SelectTrigger className="w-[140px]">
-        <SelectValue placeholder="Order Status" />
+      <SelectTrigger className="w-36" aria-label="Order status">
+        <SelectValue placeholder="Order status" />
       </SelectTrigger>
       <SelectContent>
-        {status.map((item) => (
+        {statuses.map((item) => (
           <SelectItem value={item.value} key={item.value}>
-            <span className="flex items-center gap-1 ">
+            <span className="flex items-center gap-1">
               {item.label}
               {selectedStatus === item.value && (
-                <Check className="w-4 h-4 text-green-600" />
+                <Check className="size-4 text-emerald-600" aria-hidden="true" />
               )}
             </span>
           </SelectItem>

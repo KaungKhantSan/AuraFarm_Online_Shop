@@ -7,7 +7,7 @@ interface IUser extends Document {
     avatar?: {
         url: string;
         public_alt: string;
-    };
+    }[];
     resetPasswordToken: string | undefined;
     resetPasswordTokenExpire: number | undefined;
     MatchPassword(enteredPassword: string): boolean;

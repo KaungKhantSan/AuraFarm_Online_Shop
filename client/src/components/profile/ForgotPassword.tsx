@@ -19,14 +19,14 @@ function ForgotPassword({ email }: forgotPasswordProps) {
     } catch (error: any) {
       toast.add({
         type: "error",
-        description: error?.data?.message,
+        description:
+          error?.data?.message ?? "Could not send the reset email.",
       });
-      console.log(error);
     }
   };
   return (
     <Button onClick={forgotPasswordHandler} disabled={isLoading}>
-      ForgotPassword
+      {isLoading ? "Sending…" : "Send password reset email"}
     </Button>
   );
 }

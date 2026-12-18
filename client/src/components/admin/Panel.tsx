@@ -3,11 +3,11 @@ import SideBar from "./SideBar";
 
 function Panel() {
   return (
-    <section className="grid grid-cols-10">
-      <div className="col-span-2">
+    <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="lg:col-span-3 xl:col-span-2">
         <SideBar />
       </div>
-      <div className="col-span-8">
+      <div className="min-w-0 lg:col-span-9 xl:col-span-10">
         <Outlet />
       </div>
     </section>

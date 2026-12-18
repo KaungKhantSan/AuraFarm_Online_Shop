@@ -43,7 +43,7 @@ function PasswordUpdate() {
   };
   return (
     <form onSubmit={form.handleSubmit(submit)} className="mt-2">
-      <FieldGroup className="w-1/2">
+      <FieldGroup className="w-full sm:w-1/2">
         <Controller
           name="oldPassword"
           control={form.control}

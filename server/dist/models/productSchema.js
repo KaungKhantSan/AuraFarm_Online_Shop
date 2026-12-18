@@ -47,6 +47,7 @@ const productSchema = new mongoose_1.Schema({
     price: {
         type: Number,
         required: true,
+        min: 0,
     },
     category: {
         type: String,
@@ -55,6 +56,7 @@ const productSchema = new mongoose_1.Schema({
     instock_count: {
         type: Number,
         required: true,
+        min: 0,
     },
     images: {
         type: [
@@ -83,6 +85,8 @@ const productSchema = new mongoose_1.Schema({
     rating_count: {
         type: Number,
         required: true,
+        min: 0,
+        max: 5,
     },
     userId: {
         type: mongoose_1.default.Schema.Types.ObjectId,

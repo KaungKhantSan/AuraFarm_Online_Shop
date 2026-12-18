@@ -1,11 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { X } from "lucide-react";
-import React, { useState } from "react";
+import { useState } from "react";
+
 interface ColorPickerProps {
   colors: string[];
   onChange: (colors: string[]) => void;
 }
+
 function ColorPicker({ colors, onChange }: ColorPickerProps) {
   const [inputColor, setInputColor] = useState("#000000");
 
@@ -14,40 +16,45 @@ function ColorPicker({ colors, onChange }: ColorPickerProps) {
       onChange([...colors, inputColor]);
     }
   };
+
   const removeColor = (selectedColor: string) => {
     onChange(colors.filter((color) => color !== selectedColor));
   };
+
   return (
     <div>
-      <div className="flex gap-2 mb-2">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         <Input
           type="color"
           value={inputColor}
-          onChange={(e) => setInputColor(e.target.value)}
-          className="w-40 h-10"
+          onChange={(event) => setInputColor(event.target.value)}
+          aria-label="Pick a color"
+          className="h-9 w-24"
         />
-        <Button type="button" onClick={() => addColor()}>
-          Add Color
+        <Button type="button" onClick={addColor}>
+          Add color
         </Button>
       </div>
-      <div className="flex gap-2">
-        {colors.map((color, index) => (
+      <div className="flex flex-wrap gap-2">
+        {colors.map((color) => (
           <div
-            key={index}
-            className="flex gap-1 p-2 items-center rounded-md border"
+            key={color}
+            className="flex items-center gap-1.5 rounded-md border border-border p-1.5 pr-1"
           >
-            <div
+            <span
               style={{ backgroundColor: color }}
-              className="w-6 h-6 rounded-full"
+              className="size-6 rounded-full border border-border"
+              aria-hidden="true"
             />
             <span className="text-sm">{color}</span>
             <Button
               type="button"
-              variant={"ghost"}
+              variant="ghost"
+              size="icon-xs"
               onClick={() => removeColor(color)}
-              size={"default"}
+              aria-label={`Remove color ${color}`}
             >
-              <X size={16} />
+              <X aria-hidden="true" />
             </Button>
           </div>
         ))}
