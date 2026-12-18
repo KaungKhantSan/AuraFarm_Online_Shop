@@ -65,6 +65,13 @@ export const userApiSlice = apiSlice.injectEndpoints({
       }),
       providesTags: ["User"],
     }),
+    getAllUsers: builder.query<User[], void>({
+      query: () => ({
+        url: "/users",
+        method: "GET",
+      }),
+      providesTags: ["User"],
+    }),
     currentProfile: builder.mutation({
       query: (data: ImageInput) => ({
         url: "/upload",
@@ -120,6 +127,7 @@ export const {
   useLoginMutation,
   useLogoutMutation,
   useCurrentUserQuery,
+  useGetAllUsersQuery,
   useCurrentProfileMutation,
   useEmailUpdateMutation,
   useUserNameUpdateMutation,

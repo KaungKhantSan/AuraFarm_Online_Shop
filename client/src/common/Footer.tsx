@@ -1,19 +1,22 @@
-import { Send } from "lucide-react"
+import { Send } from "lucide-react";
 
 const Footer = () => {
   return (
-    <main>
-        <footer className='max-w-6xl mt-16 mb-4 mx-auto flex items-center justify-between'>
-        <div>
-            <h2 className="font-bold">KAUNG</h2>
-        </div>
-        <div className="flex gap-4">
-            <Send />
-            <p className="text-gray-400">Telegram</p>
-        </div>
+    <footer className="mt-16 border-t border-border/70">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
+        <p className="font-semibold text-foreground">Aura Farming</p>
+        <a
+          href="https://t.me"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex items-center gap-2 rounded-md transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <Send className="size-4" aria-hidden="true" />
+          Telegram
+        </a>
+      </div>
     </footer>
-    </main>
-  )
-}
+  );
+};
 
-export default Footer
+export default Footer;

@@ -37,11 +37,11 @@ router.get("/orders", protect, getOrderByUserId);
 router.get("/orders/all", protect, isAdmin, getAllOrder);
 router.patch(
   "/orders/:orderId",
+  protect,
+  isAdmin,
   orderIdValidator,
   orderStatusValidator,
   validateRequest,
-  protect,
-  isAdmin,
   updateOrderStatus,
 );
 

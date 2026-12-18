@@ -1,21 +1,20 @@
-import { useState } from "react"
+import { useState } from "react";
 import TopBar from "../components/TopBar";
 import CartDrawer from "../components/cart/CartDrawer";
 
 function NavBar() {
-
-  const [iscartopen, setIsCartOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   const toggleCart = () => {
     setIsCartOpen((prev) => !prev);
   };
 
   return (
-    <nav>
-      <TopBar toggleCart={toggleCart}/>
-      <CartDrawer iscartopen={iscartopen} toggleCart={toggleCart}/>
-    </nav>
-  )
+    <>
+      <TopBar toggleCart={toggleCart} />
+      <CartDrawer iscartopen={isCartOpen} toggleCart={toggleCart} />
+    </>
+  );
 }
 
-export default NavBar
+export default NavBar;

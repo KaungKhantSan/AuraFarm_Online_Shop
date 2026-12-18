@@ -5,13 +5,26 @@ interface ratingConverterProps {
 }
 
 const RatingConverter = ({ rating_count }: ratingConverterProps) => {
+  // Clamp to a 0–5 star range so odd API values can never break the row.
+  const filled = Math.min(5, Math.max(0, Math.round(rating_count || 0)));
+
   return (
-    <div className="flex items-center gap-1 mb-2">
-      {Array.from({ length: rating_count > 5 ? 5 : rating_count }).map(
-        (_, i) => (
-          <Star className="fill-yellow-400 text-yellow-400 w-4 h-4 " key={i} />
-        ),
-      )}
+    <div
+      className="flex items-center gap-1"
+      role="img"
+      aria-label={`${filled} out of 5 stars`}
+    >
+      {Array.from({ length: 5 }).map((_, index) => (
+        <Star
+          key={index}
+          aria-hidden="true"
+          className={
+            index < filled
+              ? "size-4 fill-yellow-400 text-yellow-400"
+              : "size-4 text-muted-foreground/40"
+          }
+        />
+      ))}
     </div>
   );
 };

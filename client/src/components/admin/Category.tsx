@@ -23,8 +23,13 @@ const CATEGORIES = [
 ];
 function Category({ value, onChange }: ProductCategroyProps) {
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-45">
+    <Select
+      value={value}
+      onValueChange={(nextValue) => {
+        if (nextValue) onChange(nextValue);
+      }}
+    >
+      <SelectTrigger className="w-45" aria-label="Product category">
         <SelectValue placeholder="Category" />
       </SelectTrigger>
       <SelectContent>

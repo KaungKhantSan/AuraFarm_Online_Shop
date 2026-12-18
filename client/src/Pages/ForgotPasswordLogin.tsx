@@ -2,7 +2,7 @@ import type z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 import { ForgotPasswordLoginSchema } from "../schema/auth";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import {
   Field,
@@ -11,12 +11,13 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Button } from "@base-ui/react/button";
+import { Button } from "@/components/ui/button";
 import { useForgotPasswordMutation } from "@/store/slices/userApi";
 import { toast } from "@/components/ui/toast";
 import { useSelector } from "react-redux";
 import { useEffect } from "react";
 import type { RootState } from "@/store";
+import { AuthShell } from "@/components/auth/AuthShell";
 
 type formInputs = z.infer<typeof ForgotPasswordLoginSchema>;
 
@@ -34,15 +35,16 @@ function ForgotPasswordLogin() {
   const submit: SubmitHandler<formInputs> = async (data) => {
     try {
       await forgotPasswordMutation(data).unwrap();
-      form.reset;
+      form.reset();
       toast.add({
         type: "success",
-        description: "Email send.",
+        description: "If that account exists, a reset email is on its way.",
       });
     } catch (error: any) {
       toast.add({
         type: "error",
-        description: error?.data?.message,
+        description:
+          error?.data?.message ?? "Could not send the reset email.",
       });
     }
   };
@@ -54,45 +56,46 @@ function ForgotPasswordLogin() {
   }, [navigate, userInfo]);
 
   return (
-    <section className="flex h-[60vh] w-full justify-center items-center">
-      <div className="w-1/3 border-2 border-gray-200 rounded-xl p-8">
-        <h2 className="font-bold text-center">Aura Farming</h2>
-        <p className="text-center text-sm font-medium text-gray-400">
-          Enter email to reset password
-        </p>
-        <form onSubmit={form.handleSubmit(submit)} className="mt-4">
-          <FieldGroup>
-            <Controller
-              name="email"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="email">Email</FieldLabel>
-                  <Input
-                    {...field}
-                    id="email"
-                    aria-invalid={fieldState.invalid}
-                    placeholder="Josh@gmail.com"
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className={
-                "w-full mt-2 border-2 rounded-xl p-2 text-sm bg-gray-700 text-white mb-2 cursor-pointer"
-              }
-            >
-              Send Email
-            </Button>
-          </FieldGroup>
-        </form>
-      </div>
-    </section>
+    <AuthShell
+      title="Reset your password"
+      subtitle="Enter your email and we'll send you a reset link"
+      footer={
+        <Link
+          to="/login"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Back to sign in
+        </Link>
+      }
+    >
+      <form onSubmit={form.handleSubmit(submit)} noValidate>
+        <FieldGroup>
+          <Controller
+            name="email"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  {...field}
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  aria-invalid={fieldState.invalid}
+                  placeholder="you@example.com"
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <Button type="submit" disabled={isLoading} className="h-10 w-full">
+            {isLoading ? "Sending…" : "Send reset link"}
+          </Button>
+        </FieldGroup>
+      </form>
+    </AuthShell>
   );
 }
 

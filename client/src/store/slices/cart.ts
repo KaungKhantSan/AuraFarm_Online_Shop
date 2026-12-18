@@ -51,10 +51,9 @@ const cartSlice = createSlice({
     },
     decreaseQuantity(state, action) {
       const existing = state.item.find((item) => item.key === action.payload);
-      if (existing) {
-        existing.quantity -= 1;
-      }
-      if (existing?.quantity === 0) {
+      if (!existing) return;
+      existing.quantity -= 1;
+      if (existing.quantity <= 0) {
         state.item = state.item.filter((item) => item.key !== action.payload);
       }
     },

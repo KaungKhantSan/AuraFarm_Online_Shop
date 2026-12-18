@@ -17,7 +17,7 @@ export interface OrderDocument extends Document {
   paymentIntentId?: string;
   stripeSessionId?: string;
   customer: string;
-  createAt: Date;
+  createdAt: Date;
   updatedAt: Date;
 }
 

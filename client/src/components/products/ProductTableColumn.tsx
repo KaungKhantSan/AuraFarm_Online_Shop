@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Button } from "../ui/button";
-import { ArrowUpDown, Edit, Eye, MoreHorizontal, Trash } from "lucide-react";
+import { Edit, Eye, MoreHorizontal, Trash } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useDeleteProductMutation } from "@/store/slices/product";
 import { toast } from "../ui/toast";
@@ -30,9 +30,9 @@ function useProductColumn(): ColumnDef<ProductImage>[] {
         await deleteProductMutation({ id }).unwrap();
         toast.add({
           type: "success",
-          description: "Product delete successfully.",
+          description: `"${name}" was deleted.`,
         });
-      } catch (error) {
+      } catch {
         toast.add({
           type: "error",
           description: "Failed to delete product.",
@@ -51,8 +51,8 @@ function useProductColumn(): ColumnDef<ProductImage>[] {
         return (
           <div className="*:data-slot-avatar:ring-background flex -space-x-2 *:data-slot-avatar:ring-2">
             {image.map((img) => (
-              <Avatar>
-                <AvatarImage src={img.url} alt={product.name} />
+              <Avatar key={img.url}>
+                <AvatarImage src={img.url} alt="" />
                 <AvatarFallback>
                   {product.name.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
@@ -90,7 +90,11 @@ function useProductColumn(): ColumnDef<ProductImage>[] {
       },
       cell: ({ getValue }) => {
         const price = getValue() as number;
-        return <div className="font-medium text-right">{price.toFixed(2)}</div>;
+        return (
+          <div className="text-right font-medium tabular-nums">
+            ${price.toFixed(2)}
+          </div>
+        );
       },
     },
     {
@@ -145,7 +149,7 @@ function useProductColumn(): ColumnDef<ProductImage>[] {
               render={<Button variant="ghost" className="h-8 w-8 p-0" />}
             >
               <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
+              <MoreHorizontal className="size-4" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
@@ -153,23 +157,24 @@ function useProductColumn(): ColumnDef<ProductImage>[] {
                 <DropdownMenuItem
                   onClick={() => navigate(`/product/${product._id}`)}
                 >
-                  <Eye className="mr-1 w-2 h-2" />
-                  View Details
+                  <Eye className="size-4" />
+                  View details
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => navigate(`/admin/product-edit/${product._id}`)}
                 >
-                  <Edit className="mr-1 w-2 h-2" />
+                  <Edit className="size-4" />
                   Edit
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  variant="destructive"
                   onClick={() =>
                     productDeleteHandler(product._id, product.name)
                   }
                   disabled={isLoading}
                 >
-                  <Trash className="mr-1 w-2 h-2" />
+                  <Trash className="size-4" />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuGroup>

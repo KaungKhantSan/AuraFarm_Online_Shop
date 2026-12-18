@@ -44,11 +44,11 @@ function NameUpdate({ username }: userNameProps) {
 
   useEffect(() => {
     form.reset({ username });
-  }, [username]);
+  }, [username, form]);
 
   return (
     <form onSubmit={form.handleSubmit(submit)} className="mt-2">
-      <FieldGroup className="w-1/2">
+      <FieldGroup className="w-full sm:w-1/2">
         <Controller
           name="username"
           control={form.control}

@@ -7,18 +7,18 @@ interface ProductListProps {
 
 const ProductList = ({ products }: ProductListProps) => {
   return (
-    <main className="grid grid-cols-4 gap-6 mt-4">
+    <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
       {products.map((product) => (
         <ProductCard
           name={product.name}
           price={product.price}
-          image={product.images[0].url}
+          image={product.images?.[0]?.url}
           rating_count={product.rating_count}
           key={product._id}
           id={product._id}
         />
       ))}
-    </main>
+    </div>
   );
 };
 

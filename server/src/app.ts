@@ -1,4 +1,4 @@
-import express, { json, Request, Response } from "express";
+import express, { json } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import cooki_parser from "cookie-parser";
@@ -10,15 +10,37 @@ import ErrorHandler from "./middlewares/ErrorHandler";
 import Stripe from "stripe";
 import TempCart from "./models/tempCart";
 import Order from "./models/orderSchema";
+import { Product } from "./models/productSchema";
 
 dotenv.config({
   path: ".env",
 });
 
 const stripe = new Stripe(process.env.STRIPE_SECRET!);
-const endpointSecret = "whsec_BgjBXijl5OcVn9pu061yat1YXoKmZV93";
+
+// Read the signing secret from the environment instead of hard-coding it in
+// source. It lives in .env as WEBHOOK_SECRET.
+const endpointSecret = process.env.WEBHOOK_SECRET;
+
+if (!endpointSecret) {
+  throw new Error("WEBHOOK_SECRET is not configured.");
+}
 
 const app = express();
+
+// Do not advertise the framework and add a couple of low-cost hardening
+// headers (a full CSP belongs at the static host / CDN level).
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  next();
+});
+
+// Respect the forwarded client IP so the rate limiter keys per real user when
+// deployed behind a proxy / load balancer.
+app.set("trust proxy", 1);
 
 app.use(
   cors({
@@ -33,75 +55,111 @@ app.post(
   "/stripe/webhook",
   express.raw({ type: "application/json" }),
   async (req, res) => {
-    let event = req.body;
-    // Get the signature sent by Stripe
     const signature = req.headers["stripe-signature"];
     if (!signature) {
-      throw new Error("No siganature found.");
+      return res.status(400).json({ message: "Missing Stripe signature." });
     }
+
+    let event: Stripe.Event;
     try {
-      // Verify the signature and parse the thin event notification
       event = stripe.webhooks.constructEvent(
         req.body,
         signature,
         endpointSecret,
       );
     } catch (err: any) {
-      console.log(`Webhook signature verification failed.`, err.message);
-      return res.sendStatus(400);
+      console.log("Webhook signature verification failed.", err.message);
+      return res.status(400).json({ message: "Invalid signature." });
     }
+
+    if (event.type !== "checkout.session.completed") {
+      // Acknowledge event types we do not handle.
+      return res.sendStatus(200);
+    }
+
     try {
-      switch (event.type) {
-        case "checkout.session.completed": {
-          try {
-            const session = event.data.object;
-            console.log(event.data, session);
+      const session = event.data.object as Stripe.Checkout.Session;
 
-            const userId = session.metadata.customerId;
-            const email = session.metadata.customer;
-            const bill = Number(session.metadata.bill);
-            const tempCartId = session.metadata.tempCartId;
-
-            if (!userId || !email || !bill || !tempCartId) {
-              throw new Error("Missing some metadata");
-            }
-
-            const tempCart = await TempCart.findById(tempCartId);
-
-            if (!tempCart) {
-              throw new Error(`Temporary cart not found: ${tempCartId}`);
-            }
-
-            await Order.create({
-              userId,
-              customer: email,
-              bill: bill,
-              paymentIntentId: session.payment_intent,
-              stripeSessionId: session.id,
-              items: tempCart?.items,
-              status: "paid",
-            });
-
-            await TempCart.findByIdAndDelete(tempCartId);
-          } catch (err) {
-            console.log(err);
-          }
-          break;
-        }
-        default:
-          // Unexpected event type
-          console.log(`Unhandled event type ${event.type}.`);
+      // Only record fully paid sessions.
+      if (session.payment_status !== "paid") {
+        return res.sendStatus(200);
       }
+
+      const metadata = session.metadata ?? {};
+      const userId = metadata.customerId;
+      const email = metadata.customer;
+      const tempCartId = metadata.tempCartId;
+
+      if (!userId || !email || !tempCartId) {
+        throw new Error("Checkout session is missing required metadata.");
+      }
+
+      // Stripe retries webhooks; make creating the order idempotent.
+      const existing = await Order.findOne({ stripeSessionId: session.id });
+      if (existing) {
+        return res.sendStatus(200);
+      }
+
+      const tempCart = await TempCart.findById(tempCartId);
+      if (!tempCart) {
+        throw new Error(`Temporary cart not found: ${tempCartId}`);
+      }
+
+      // Prices are recomputed when the cart is created, so the stored total is
+      // the source of truth rather than client-supplied metadata.
+      const bill = tempCart.items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+      );
+
+      const paymentIntentId =
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id;
+
+      await Order.create({
+        userId,
+        customer: email,
+        bill,
+        ...(paymentIntentId ? { paymentIntentId } : {}),
+        stripeSessionId: session.id,
+        items: tempCart.items,
+        status: "paid",
+      });
+
+      // Take the sold units out of stock. Guard the update so stock can never
+      // go negative if two checkouts race each other.
+      const stockResult = await Product.bulkWrite(
+        tempCart.items.map((item) => ({
+          updateOne: {
+            filter: {
+              _id: item.productId,
+              instock_count: { $gte: item.quantity },
+            },
+            update: { $inc: { instock_count: -item.quantity } },
+          },
+        })),
+      );
+
+      if (stockResult.modifiedCount < tempCart.items.length) {
+        // A concurrent checkout took the last units between session creation
+        // and payment. Surface it so the order can be reconciled manually.
+        console.warn(
+          `Order ${session.id} was paid but some items could not be taken out of stock.`,
+        );
+      }
+
+      await TempCart.findByIdAndDelete(tempCartId);
+      return res.sendStatus(200);
     } catch (err: any) {
-      console.log(`Webhook handler failed.`, err.message);
-      return res.sendStatus(500);
+      console.log("Webhook handler failed.", err.message);
+      // Returning 500 lets Stripe retry the event.
+      return res.status(500).json({ message: "Webhook handler failed." });
     }
-    // Return a 200 response to acknowledge receipt of the event
-    res.sendStatus(200);
   },
 );
 
-app.use(json());
+app.use(json({ limit: "6mb" }));
 
 //routes
 app.use("/api", UserRoute);

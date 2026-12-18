@@ -11,18 +11,19 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Button } from "@base-ui/react/button";
+import { Button } from "@/components/ui/button";
 import { useLoginMutation } from "@/store/slices/userApi";
 import { toast } from "@/components/ui/toast";
 import { useDispatch, useSelector } from "react-redux";
 import { setUserInfo } from "@/store/slices/auth";
 import { useEffect } from "react";
 import type { RootState } from "@/store";
+import { AuthShell } from "@/components/auth/AuthShell";
 
 type formInputs = z.infer<typeof LoginSchema>;
 
 function Login() {
-  const [loginMutation, { isLoading, isError }] = useLoginMutation();
+  const [loginMutation, { isLoading }] = useLoginMutation();
   const form = useForm<z.infer<typeof LoginSchema>>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
@@ -38,16 +39,16 @@ function Login() {
     try {
       const res = await loginMutation(data).unwrap();
       dispatch(setUserInfo(res));
-      form.reset;
+      form.reset();
       toast.add({
         type: "success",
-        description: "Login Success.",
+        description: "Welcome back.",
       });
       navigate("/");
     } catch (error: any) {
       toast.add({
         type: "error",
-        description: error?.data?.message,
+        description: error?.data?.message ?? "Login failed. Please try again.",
       });
     }
   };
@@ -59,74 +60,77 @@ function Login() {
   }, [navigate, userInfo]);
 
   return (
-    <section className="flex h-[60vh] w-full justify-center items-center">
-      <div className="w-1/3 border-2 border-gray-200 rounded-xl p-8">
-        <h2 className="font-bold text-center">Aura Farming</h2>
-        <p className="text-center text-sm font-medium text-gray-400">
-          Enter your information to Login
-        </p>
-        <form onSubmit={form.handleSubmit(submit)} className="mt-4">
-          <FieldGroup>
-            <Controller
-              name="email"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="email">Email</FieldLabel>
-                  <Input
-                    {...field}
-                    id="email"
-                    aria-invalid={fieldState.invalid}
-                    placeholder="Josh@gmail.com"
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Controller
-              name="password"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
-                  <Input
-                    {...field}
-                    id="password"
-                    aria-invalid={fieldState.invalid}
-                    placeholder=""
-                    type="password"
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className={
-                "w-full mt-2 border-2 rounded-xl p-2 text-sm bg-gray-700 text-white mb-2 cursor-pointer"
-              }
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to your Aura Farming account"
+      footer={
+        <>
+          <p>
+            Don't have an account?{" "}
+            <Link
+              to="/register"
+              className="font-medium text-foreground underline underline-offset-4"
             >
-              Login
-            </Button>
-          </FieldGroup>
-          <p className="text-center text-sm font-medium">
-            Don't have an account?
-            <Link to={"/register"} className="underline ps-1">
-              register
-            </Link>
-            <hr className="my-4" />
-            <Link to={"/forgot-password"} className="underline text-gray-400">
-              Forgot Password
+              Create one
             </Link>
           </p>
-        </form>
-      </div>
-    </section>
+          <Link
+            to="/forgot-password"
+            className="mt-2 inline-block underline underline-offset-4 hover:text-foreground"
+          >
+            Forgot password?
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={form.handleSubmit(submit)} noValidate>
+        <FieldGroup>
+          <Controller
+            name="email"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  {...field}
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  aria-invalid={fieldState.invalid}
+                  placeholder="you@example.com"
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <Controller
+            name="password"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Input
+                  {...field}
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  aria-invalid={fieldState.invalid}
+                  placeholder="••••••••"
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <Button type="submit" disabled={isLoading} className="h-10 w-full">
+            {isLoading ? "Signing in…" : "Sign in"}
+          </Button>
+        </FieldGroup>
+      </form>
+    </AuthShell>
   );
 }
 

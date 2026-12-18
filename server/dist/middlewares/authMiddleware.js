@@ -17,31 +17,36 @@ const asyncHandler_1 = __importDefault(require("../utils/asyncHandler"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const userSchema_1 = require("../models/userSchema");
 exports.protect = (0, asyncHandler_1.default)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    let token;
-    token = req.cookies.token;
+    var _a;
+    const token = (_a = req.cookies) === null || _a === void 0 ? void 0 : _a.token;
     if (!token) {
         res.status(401);
-        throw new Error("Not Authorized.");
+        throw new Error("Not authorized. Please log in.");
     }
     try {
         const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET);
-        if (!decoded) {
+        if (!(decoded === null || decoded === void 0 ? void 0 : decoded.userId)) {
             res.status(401);
-            throw new Error("Not Authorized.");
+            throw new Error("Not authorized. Invalid token.");
         }
-        req.user = (yield userSchema_1.User.findById(decoded.userId).select("-password"));
+        const user = (yield userSchema_1.User.findById(decoded.userId).select("-password"));
+        if (!user) {
+            res.status(401);
+            throw new Error("Not authorized. Account no longer exists.");
+        }
+        req.user = user;
         next();
     }
     catch (error) {
         res.status(401);
-        throw new Error("Not Authorized. Invalid Token.");
+        throw new Error("Not authorized. Invalid token.");
     }
 }));
 exports.isAdmin = (0, asyncHandler_1.default)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== "admin") {
-        res.status(401);
-        throw new Error("You are not Admin");
+        res.status(403);
+        throw new Error("Access denied. Admin only.");
     }
     next();
 }));
