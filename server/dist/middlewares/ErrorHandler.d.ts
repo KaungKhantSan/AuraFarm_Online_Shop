@@ -1,4 +1,9 @@
 import { NextFunction, Request, Response } from "express";
-declare const ErrorHandler: (error: Error, req: Request, res: Response, next: NextFunction) => void;
+interface HttpError extends Error {
+    statusCode?: number;
+    code?: number;
+    keyValue?: Record<string, unknown>;
+}
+declare const ErrorHandler: (error: HttpError, req: Request, res: Response, _next: NextFunction) => void;
 export default ErrorHandler;
 //# sourceMappingURL=ErrorHandler.d.ts.map

@@ -126,10 +126,78 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  ::selection {
+    background-color: color-mix(in oklch, var(--foreground) 18%, transparent);
+  }
+
+  /* Rich-text product descriptions (TipTap output). */
+  .product-description {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
+  .product-description :where(p, ul, ol, blockquote) {
+    @apply my-3;
+  }
+  .product-description :where(ul) {
+    @apply list-disc pl-5;
+  }
+  .product-description :where(ol) {
+    @apply list-decimal pl-5;
+  }
+  .product-description :where(h1, h2, h3, h4, h5, h6) {
+    @apply mt-4 mb-2 font-semibold text-foreground;
+  }
+  .product-description :where(h1) {
+    @apply text-xl;
+  }
+  .product-description :where(h2) {
+    @apply text-lg;
+  }
+  .product-description :where(h3) {
+    @apply text-base;
+  }
+  .product-description :where(a) {
+    @apply text-foreground underline underline-offset-4;
+  }
+  .product-description :where(blockquote) {
+    @apply border-l-2 border-border pl-4 italic;
+  }
+  .product-description :where(code) {
+    @apply rounded bg-muted px-1 py-0.5 text-xs;
+  }
+  .product-description :where(pre) {
+    @apply overflow-x-auto rounded-lg bg-muted p-3 text-xs;
+  }
+  .product-description :where(img) {
+    @apply my-3 max-w-full rounded-lg;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

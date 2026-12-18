@@ -10,7 +10,7 @@ interface IUser extends Document {
   avatar?: {
     url: string;
     public_alt: string;
-  };
+  }[];
   resetPasswordToken: string | undefined;
   resetPasswordTokenExpire: number | undefined;
   MatchPassword(enteredPassword: string): boolean;
@@ -22,15 +22,19 @@ const userSchema = new Schema<IUser>(
     username: {
       type: String,
       required: true,
+      trim: true,
     },
     email: {
       type: String,
       required: true,
       unique: true,
+      lowercase: true,
+      trim: true,
     },
     password: {
       type: String,
       required: true,
+      minlength: 5,
     },
     avatar: {
       type: [
@@ -51,9 +55,12 @@ const userSchema = new Schema<IUser>(
   { timestamps: true },
 );
 
-userSchema.pre("save", async function (next) {
+// Only hash the password when it has actually changed. The previous version
+// re-hashed an already-hashed password on every save (e.g. when saving a reset
+// token), which silently broke logins after a password reset.
+userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
-    next;
+    return;
   }
 
   const salt = await bcrypt.genSalt(10);

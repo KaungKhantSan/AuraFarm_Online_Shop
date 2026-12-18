@@ -36,11 +36,10 @@ function ProductCreate() {
         description: "Product create successfully.",
       });
       navigate("/admin/manage-products");
-    } catch (error) {
-      console.log("Product creation failed.", error);
+    } catch (error: any) {
       toast.add({
         type: "error",
-        description: "Failed to create product.",
+        description: error?.data?.message ?? "Failed to create product.",
       });
     }
   };

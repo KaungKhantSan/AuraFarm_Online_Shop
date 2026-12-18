@@ -1,7 +1,5 @@
 import z from "zod";
 
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/jpg", "image/webp"];
-
 export const productSchema = z.object({
   name: z
     .string()

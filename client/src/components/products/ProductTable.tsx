@@ -70,17 +70,18 @@ function ProductTable({ data }: ProductTableProps) {
   return (
     <div>
       <div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex w-full items-center py-4 sm:w-auto">
             <Input
-              placeholder="Filter product..."
+              placeholder="Filter products..."
+              aria-label="Filter products by name"
               value={
                 (table.getColumn("name")?.getFilterValue() as string) ?? ""
               }
               onChange={(event) =>
                 table.getColumn("name")?.setFilterValue(event.target.value)
               }
-              className="w-lg"
+              className="w-full sm:w-sm"
             />
           </div>
           <DropdownMenu>
@@ -110,25 +111,26 @@ function ProductTable({ data }: ProductTableProps) {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGp) => (
-              <TableRow key={headerGp.id}>
-                {headerGp.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGp) => (
+                <TableRow key={headerGp.id}>
+                  {headerGp.headers.map((header) => {
+                    return (
+                      <TableHead key={header.id}>
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
@@ -157,16 +159,17 @@ function ProductTable({ data }: ProductTableProps) {
               </TableRow>
             )}
           </TableBody>
-        </Table>
-        <div className="flex items-center justify-end gap-4">
+          </Table>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
           <p className="text-xs font-medium">Rows per page</p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value) => {
-              table.setPageSize(Number(value));
+              if (value) table.setPageSize(Number(value));
             }}
           >
-            <SelectTrigger className="h-8 w-17.5">
+            <SelectTrigger className="h-8 w-17.5" aria-label="Rows per page">
               <SelectValue placeholder={table.getState().pagination.pageSize} />
             </SelectTrigger>
             <SelectContent side="top">
@@ -185,7 +188,7 @@ function ProductTable({ data }: ProductTableProps) {
             disabled={!table.getCanPreviousPage()}
           >
             <span className="sr-only">Go to first page</span>
-            <ChevronsLeft />
+            <ChevronsLeft aria-hidden="true" />
           </Button>
           <Button
             variant={"secondary"}
@@ -213,7 +216,7 @@ function ProductTable({ data }: ProductTableProps) {
             disabled={!table.getCanNextPage()}
           >
             <span className="sr-only">Go to last page</span>
-            <ChevronsRight />
+            <ChevronsRight aria-hidden="true" />
           </Button>
         </div>
       </div>

@@ -53,15 +53,19 @@ const userSchema = new mongoose_1.Schema({
     username: {
         type: String,
         required: true,
+        trim: true,
     },
     email: {
         type: String,
         required: true,
         unique: true,
+        lowercase: true,
+        trim: true,
     },
     password: {
         type: String,
         required: true,
+        minlength: 5,
     },
     avatar: {
         type: [
@@ -79,10 +83,13 @@ const userSchema = new mongoose_1.Schema({
     resetPasswordToken: String,
     resetPasswordTokenExpire: Number,
 }, { timestamps: true });
-userSchema.pre("save", function (next) {
+// Only hash the password when it has actually changed. The previous version
+// re-hashed an already-hashed password on every save (e.g. when saving a reset
+// token), which silently broke logins after a password reset.
+userSchema.pre("save", function () {
     return __awaiter(this, void 0, void 0, function* () {
         if (!this.isModified("password")) {
-            next;
+            return;
         }
         const salt = yield bcryptjs_1.default.genSalt(10);
         this.password = yield bcryptjs_1.default.hash(this.password, salt);

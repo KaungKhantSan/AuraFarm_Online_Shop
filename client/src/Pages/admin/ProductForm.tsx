@@ -44,7 +44,7 @@ function ProductForm({
           is_feature: initialData.is_feature,
           is_new_arrival: initialData.is_new_arrival,
           rating_count: initialData.rating_count,
-          images: initialData.images.map((img: any) => ({
+          images: (initialData.images ?? []).map((img: any) => ({
             url: img.url,
             public_alt: img.public_alt,
           })),
@@ -77,13 +77,13 @@ function ProductForm({
         is_feature: initialData.is_feature,
         is_new_arrival: initialData.is_new_arrival,
         rating_count: initialData.rating_count,
-        images: initialData.images.map((img: any) => ({
+        images: (initialData.images ?? []).map((img: any) => ({
           url: img.url,
           public_alt: img.public_alt,
         })),
       });
     }
-  }, [FormData, initialData]);
+  }, [initialData, form]);
   return (
     <Card>
       <CardContent>
@@ -94,8 +94,8 @@ function ProductForm({
               name="name"
               render={({ field, fieldState }) => (
                 <Field>
-                  <FieldLabel>Product Name</FieldLabel>
-                  <Input {...field} />
+                  <FieldLabel htmlFor="product-name">Product name</FieldLabel>
+                  <Input {...field} id="product-name" />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}
@@ -109,7 +109,9 @@ function ProductForm({
               name="description"
               render={({ field, fieldState }) => (
                 <Field>
-                  <FieldLabel>Description</FieldLabel>
+                  <FieldLabel htmlFor="product-description">
+                    Description
+                  </FieldLabel>
                   <Tiptap value={field.value} onChange={field.onChange} />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
@@ -118,19 +120,28 @@ function ProductForm({
               )}
             />
           </FieldGroup>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FieldGroup>
               <Controller
                 control={form.control}
                 name="price"
                 render={({ field }) => (
                   <Field>
-                    <FieldLabel>Product Price</FieldLabel>
+                    <FieldLabel htmlFor="product-price">
+                      Product price
+                    </FieldLabel>
                     <Input
                       {...field}
+                      id="product-price"
                       type="number"
-                      onChange={(e) =>
-                        field.onChange(parseFloat(e.target.value))
+                      inputMode="decimal"
+                      min={0}
+                      onChange={(event) =>
+                        field.onChange(
+                          event.target.value === ""
+                            ? 0
+                            : Number(event.target.value),
+                        )
                       }
                     />
                   </Field>
@@ -143,12 +154,21 @@ function ProductForm({
                 name="instock_count"
                 render={({ field }) => (
                   <Field>
-                    <FieldLabel>Instock Count</FieldLabel>
+                    <FieldLabel htmlFor="product-stock">
+                      In-stock count
+                    </FieldLabel>
                     <Input
                       {...field}
+                      id="product-stock"
                       type="number"
-                      onChange={(e) =>
-                        field.onChange(parseFloat(e.target.value))
+                      inputMode="numeric"
+                      min={0}
+                      onChange={(event) =>
+                        field.onChange(
+                          event.target.value === ""
+                            ? 0
+                            : Number(event.target.value),
+                        )
                       }
                     />
                   </Field>
@@ -210,19 +230,22 @@ function ProductForm({
               )}
             />
           </FieldGroup>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <FieldGroup>
               <Controller
                 control={form.control}
                 name="is_new_arrival"
                 render={({ field }) => (
                   <Field
-                    className={"flex flex-row rounded-md border px-5 py-3"}
+                    className={
+                      "flex flex-row items-center justify-between gap-4 rounded-md border px-5 py-3"
+                    }
                   >
-                    <FieldLabel>New Arrival</FieldLabel>
+                    <FieldLabel>New arrival</FieldLabel>
                     <Switch
                       checked={field.value}
                       onCheckedChange={field.onChange}
+                      aria-label="Mark as a new arrival"
                     />
                   </Field>
                 )}
@@ -234,12 +257,15 @@ function ProductForm({
                 name="is_feature"
                 render={({ field }) => (
                   <Field
-                    className={"flex flex-row rounded-md border px-5 py-3"}
+                    className={
+                      "flex flex-row items-center justify-between gap-4 rounded-md border px-5 py-3"
+                    }
                   >
-                    <FieldLabel>Featured Items</FieldLabel>
+                    <FieldLabel>Featured</FieldLabel>
                     <Switch
                       checked={field.value}
                       onCheckedChange={field.onChange}
+                      aria-label="Feature this product"
                     />
                   </Field>
                 )}

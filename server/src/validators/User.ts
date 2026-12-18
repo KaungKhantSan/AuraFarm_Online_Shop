@@ -1,60 +1,57 @@
 import { body, param } from "express-validator";
 
+const emailRule = body("email")
+  .isEmail()
+  .withMessage("Enter a valid email address.");
+
+// New passwords are longer; existing accounts created before this rule still
+// only need a non-empty password to log in.
+const newPasswordRule = (field: string) =>
+  body(field)
+    .isString()
+    .withMessage("Password must be text.")
+    .isLength({ min: 8, max: 72 })
+    .withMessage("Password must be between 8 and 72 characters.");
+
 export const UserValidator = [
   body("username")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("Username is required."),
-  body("email").isEmail().withMessage("Email must be email format."),
-  body("password")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("Password is required."),
+    .trim()
+    .isLength({ min: 5, max: 15 })
+    .withMessage("Username must be between 5 and 15 characters."),
+  emailRule,
+  newPasswordRule("password"),
 ];
 
 export const LoginValidator = [
-  body("email").isEmail().withMessage("Email must be email format."),
-  body("password")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("Password is required."),
+  emailRule,
+  body("password").notEmpty().withMessage("Password is required."),
 ];
 
 export const ProfilePictureValidator = [
-  body("image_url").notEmpty().withMessage("Image cannot be empty."),
+  body("image_url")
+    .isString()
+    .withMessage("Image must be a string.")
+    .matches(/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i)
+    .withMessage("Image must be a base64-encoded image."),
 ];
 
-export const EmailUpdateValidator = [
-  body("email").isEmail().withMessage("Email must be email format."),
-];
+export const EmailUpdateValidator = [emailRule];
 
 export const UserNameUpdateSchema = [
   body("username")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("Username is required."),
+    .trim()
+    .isLength({ min: 5, max: 15 })
+    .withMessage("Username must be between 5 and 15 characters."),
 ];
 
 export const PasswordUpdateSchema = [
-  body("oldPassword")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("Old password is require 6 characters."),
-  body("newPassword")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("New password is require 6 characters."),
+  body("oldPassword").notEmpty().withMessage("Enter your current password."),
+  newPasswordRule("newPassword"),
 ];
 
-export const passwordResetEmailSchema = [
-  body("email").isEmail().withMessage("Email must be email format."),
-];
+export const passwordResetEmailSchema = [emailRule];
 
 export const forgotPasswordSchema = [
-  param("token").notEmpty().withMessage("Token is required."),
-  body("newPassword")
-    .notEmpty()
-    .isLength({ min: 5 })
-    .withMessage("New password is require 6 characters."),
+  param("token").notEmpty().withMessage("Reset token is required."),
+  newPasswordRule("newPassword"),
 ];
-// username, email, password

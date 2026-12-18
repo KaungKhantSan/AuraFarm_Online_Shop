@@ -3,16 +3,16 @@ import type React from "react";
 import { Button } from "../ui/button";
 
 interface TableHeaderWithIconProps {
-  title: String;
-  onClick: React.MouseEventHandler<HTMLDivElement>;
+  title: string;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 function TableHeaderWithIcon({ title, onClick }: TableHeaderWithIconProps) {
   return (
-    <div onClick={onClick} className="flex w-full items-center justify-end">
-      <Button variant={"secondary"}>
+    <div className="flex w-full items-center justify-end">
+      <Button variant="ghost" size="sm" onClick={onClick}>
         <span>{title}</span>
-        <ArrowUpDown className="ml-2 w-4 h-4" />
+        <ArrowUpDown className="ml-2 size-4" aria-hidden="true" />
       </Button>
     </div>
   );

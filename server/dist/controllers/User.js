@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resetForgotPassword = exports.passwordForgotReset = exports.passwordUpdate = exports.userNameUpdate = exports.emailUpdate = exports.GetUserInfo = exports.UploadAvatar = exports.LogoutUser = exports.LoginUser = exports.RegisterUser = void 0;
+exports.resetForgotPassword = exports.passwordForgotReset = exports.getAllUsers = exports.passwordUpdate = exports.userNameUpdate = exports.emailUpdate = exports.GetUserInfo = exports.UploadAvatar = exports.LogoutUser = exports.LoginUser = exports.RegisterUser = void 0;
 const asyncHandler_1 = __importDefault(require("../utils/asyncHandler"));
 const userSchema_1 = require("../models/userSchema");
 const generateToken_1 = __importDefault(require("../utils/generateToken"));
@@ -26,10 +26,12 @@ const crypto_1 = __importDefault(require("crypto"));
 //@access Public
 exports.RegisterUser = (0, asyncHandler_1.default)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const { username, email, password } = req.body;
-    const existingUser = yield userSchema_1.User.findOne({ email });
+    const existingUser = yield userSchema_1.User.findOne({
+        email: String(email).toLowerCase().trim(),
+    });
     if (existingUser) {
-        res.status(401);
-        throw new Error("User is already existed with this Email.");
+        res.status(409);
+        throw new Error("An account with this email already exists.");
     }
     const new_User = yield userSchema_1.User.create({
         username,
@@ -49,17 +51,18 @@ exports.RegisterUser = (0, asyncHandler_1.default)((req, res, next) => __awaiter
 //@access Public
 exports.LoginUser = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { email, password } = req.body;
-    const existingUser = yield userSchema_1.User.findOne({ email });
+    const existingUser = yield userSchema_1.User.findOne({
+        email: String(email).toLowerCase().trim(),
+    });
     if (existingUser && (yield existingUser.MatchPassword(password))) {
-        //token
         (0, generateToken_1.default)(res, existingUser._id);
-        res.status(201).json({
+        res.status(200).json({
             _id: existingUser._id,
         });
     }
     else {
         res.status(401);
-        throw new Error("User is not Found with this Credentials.");
+        throw new Error("Email or password is incorrect.");
     }
 }));
 //@route method - POST | path - api/logout
@@ -70,7 +73,7 @@ exports.LogoutUser = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0,
         httpOnly: true,
         expires: new Date(0),
     });
-    res.status(200).json({ message: "User is Logout." });
+    res.status(200).json({ message: "You have been logged out." });
 }));
 //@route method - POST | path - api/upload
 //desc upload profile picture
@@ -79,25 +82,35 @@ exports.UploadAvatar = (0, asyncHandler_1.default)((req, res) => __awaiter(void 
     var _a;
     const { user } = req;
     const { image_url } = req.body;
-    const userDoc = yield userSchema_1.User.findByIdAndUpdate(user === null || user === void 0 ? void 0 : user._id);
-    if ((_a = userDoc === null || userDoc === void 0 ? void 0 : userDoc.avatar) === null || _a === void 0 ? void 0 : _a.url) {
-        yield (0, cloudinary_1.deleteImage)(userDoc.avatar.public_alt);
+    const userDoc = yield userSchema_1.User.findById(user === null || user === void 0 ? void 0 : user._id);
+    if (!userDoc) {
+        res.status(404);
+        throw new Error("User not found.");
+    }
+    const currentAvatar = (_a = userDoc.avatar) === null || _a === void 0 ? void 0 : _a[0];
+    if (currentAvatar === null || currentAvatar === void 0 ? void 0 : currentAvatar.public_alt) {
+        yield (0, cloudinary_1.deleteImage)(currentAvatar.public_alt);
     }
     const response = yield (0, cloudinary_1.uploadSingleImage)(image_url, "AuraFarming/avatar");
-    yield userSchema_1.User.findByIdAndUpdate(user === null || user === void 0 ? void 0 : user._id, {
-        avatar: {
+    userDoc.avatar = [
+        {
             url: response.image_url,
             public_alt: response.public_alt,
         },
-    });
-    res.status(201).json({ message: "Profile picture upload success." });
+    ];
+    yield userDoc.save();
+    res.status(201).json({ message: "Profile picture updated." });
 }));
 //@route method - GET | path - api/me
 //desc get userInfo
 //@access private
 exports.GetUserInfo = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { user } = req;
-    const userDoc = yield userSchema_1.User.findById(user === null || user === void 0 ? void 0 : user._id).select("-password");
+    const userDoc = yield userSchema_1.User.findById(user === null || user === void 0 ? void 0 : user._id).select("-password -resetPasswordToken -resetPasswordTokenExpire");
+    if (!userDoc) {
+        res.status(404);
+        throw new Error("User not found.");
+    }
     res.status(200).json(userDoc);
 }));
 //@route method - POST | path - api/emailUpdate
@@ -106,16 +119,14 @@ exports.GetUserInfo = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0
 exports.emailUpdate = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { user } = req;
     const { email } = req.body;
-    const existingUser = yield userSchema_1.User.findOne({
-        email,
-    });
-    if (existingUser) {
-        throw new Error("Email is owned by another User.");
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const existingUser = yield userSchema_1.User.findOne({ email: normalizedEmail });
+    if (existingUser && String(existingUser._id) !== String(user === null || user === void 0 ? void 0 : user._id)) {
+        res.status(409);
+        throw new Error("That email is already used by another account.");
     }
-    (yield userSchema_1.User.findByIdAndUpdate(user === null || user === void 0 ? void 0 : user._id, {
-        email,
-    }),
-        res.status(200).json({ message: "Email update success." }));
+    yield userSchema_1.User.findByIdAndUpdate(user === null || user === void 0 ? void 0 : user._id, { email: normalizedEmail });
+    res.status(200).json({ message: "Email updated." });
 }));
 //@route method - POST | path - api/userNameUpdate
 //desc Update Username
@@ -123,10 +134,8 @@ exports.emailUpdate = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0
 exports.userNameUpdate = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { user } = req;
     const { username } = req.body;
-    (yield userSchema_1.User.findByIdAndUpdate(user === null || user === void 0 ? void 0 : user._id, {
-        username,
-    }),
-        res.status(200).json({ message: "Username update success." }));
+    yield userSchema_1.User.findByIdAndUpdate(user === null || user === void 0 ? void 0 : user._id, { username });
+    res.status(200).json({ message: "Username updated." });
 }));
 //@route method - POST | path - api/passwordUpdate
 //desc Update new password
@@ -136,46 +145,60 @@ exports.passwordUpdate = (0, asyncHandler_1.default)((req, res) => __awaiter(voi
     const { oldPassword, newPassword } = req.body;
     const existingUser = yield userSchema_1.User.findById(user === null || user === void 0 ? void 0 : user._id).select("+password");
     if (!existingUser) {
-        throw new Error("Something went wrong!");
+        res.status(404);
+        throw new Error("User not found.");
     }
     const isPasswordMatched = yield bcryptjs_1.default.compare(oldPassword, existingUser.password);
     if (!isPasswordMatched) {
-        throw new Error("Old password is wrong.");
+        res.status(400);
+        throw new Error("Your current password is incorrect.");
     }
     existingUser.password = newPassword;
     yield existingUser.save();
-    res.status(200).json({ message: "Password update success." });
+    res.status(200).json({ message: "Password updated." });
+}));
+exports.getAllUsers = (0, asyncHandler_1.default)((_req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const users = yield userSchema_1.User.find()
+        .select("-password -resetPasswordToken -resetPasswordTokenExpire")
+        .sort({ createdAt: -1 });
+    res.status(200).json(users);
 }));
 //@route method - POST | path - api/forgotPasswordReset
 //desc send reset forgot password email
-//access Private
+//@access Public
 exports.passwordForgotReset = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { email } = req.body;
-    const existingUser = yield userSchema_1.User.findOne({ email });
-    if (!existingUser) {
-        throw new Error("Email not found.");
-    }
-    const token = existingUser.generateResetPasswordToken();
-    yield existingUser.save();
-    const resetPasswordUrl = `${process.env.CLIENT_URl}/reset-password/${token}`;
-    const body = (0, emailTemplate_1.forgetPasswordEmailTemplate)(resetPasswordUrl);
-    try {
-        yield (0, sendEmail_1.sendEmail)({
-            receiver_mail: existingUser.email,
-            subject: "Reset Password - Aura Farming",
-            body,
-        });
-    }
-    catch (error) {
-        existingUser.resetPasswordToken = undefined;
-        existingUser.resetPasswordTokenExpire = undefined;
+    const existingUser = yield userSchema_1.User.findOne({
+        email: String(email).toLowerCase().trim(),
+    });
+    // Respond the same way whether or not the account exists, so this endpoint
+    // cannot be used to discover which emails are registered.
+    const genericMessage = "If an account exists for that email, a reset link is on its way.";
+    if (existingUser) {
+        const token = existingUser.generateResetPasswordToken();
         yield existingUser.save();
+        const resetPasswordUrl = `${process.env.CLIENT_URL}/reset-password/${token}`;
+        const body = (0, emailTemplate_1.forgetPasswordEmailTemplate)(resetPasswordUrl);
+        try {
+            yield (0, sendEmail_1.sendEmail)({
+                receiver_mail: existingUser.email,
+                subject: "Reset your password — Aura Farming",
+                body,
+            });
+        }
+        catch (error) {
+            existingUser.resetPasswordToken = undefined;
+            existingUser.resetPasswordTokenExpire = undefined;
+            yield existingUser.save();
+            res.status(500);
+            throw new Error("Could not send the reset email. Try again later.");
+        }
     }
-    res.status(200).json({ message: "Password reset Email send." });
+    res.status(200).json({ message: genericMessage });
 }));
 //@route method - POST | path - api/reset-password/token
 //desc reset the forgot password
-//access Private
+//access Public
 exports.resetForgotPassword = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { token } = req.params;
     const { newPassword } = req.body;
@@ -188,12 +211,13 @@ exports.resetForgotPassword = (0, asyncHandler_1.default)((req, res) => __awaite
         resetPasswordTokenExpire: { $gt: Date.now() },
     });
     if (!user) {
-        throw new Error("Invalid token. Request email again.");
+        res.status(400);
+        throw new Error("This reset link is invalid or has expired.");
     }
     user.password = newPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordTokenExpire = undefined;
     yield user.save();
-    res.status(200).json({ message: "Password Changed." });
+    res.status(200).json({ message: "Password changed. You can now log in." });
 }));
 //# sourceMappingURL=User.js.map
