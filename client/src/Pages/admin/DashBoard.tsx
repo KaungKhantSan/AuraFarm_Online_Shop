@@ -4,6 +4,7 @@ import ProductStatusCards from "./ProductStatusCards";
 import ProductChart from "./ProductChart";
 import RecentProduct from "@/components/admin/RecentProduct";
 import OrderTable from "@/components/admin/OrderTable";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 function DashBoard() {
   const { data: product = [], isLoading } = useGetProductFilterQuery({}) as {
@@ -18,6 +19,10 @@ function DashBoard() {
 
   return (
     <section>
+      <AdminPageHeader
+        title="Dashboard"
+        description="Store performance at a glance"
+      />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <ProductStatusCards
           title="Total Product"

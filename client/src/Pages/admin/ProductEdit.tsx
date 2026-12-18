@@ -7,6 +7,7 @@ import {
   useUpdateProductMutation,
 } from "@/store/slices/product";
 import { useEffect } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 function ProductUpdate() {
   const { id } = useParams();
@@ -70,7 +71,10 @@ function ProductUpdate() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-2">Edit Product</h1>
+      <AdminPageHeader
+        title="Edit Product"
+        description="Update product details and inventory"
+      />
       <ProductForm
         onSubmit={onSubmit}
         isLoading={isLoading}

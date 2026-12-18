@@ -3,6 +3,7 @@ import ProductForm from "./ProductForm";
 import { useCreateProductMutation } from "@/store/slices/product";
 import { useNavigate } from "react-router";
 import { toast } from "@/components/ui/toast";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 function ProductCreate() {
   const [createProductMutation, { isLoading }] = useCreateProductMutation();
@@ -45,7 +46,10 @@ function ProductCreate() {
   };
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-2">Create Product</h1>
+      <AdminPageHeader
+        title="Create Product"
+        description="Add a new item to your catalogue"
+      />
       <ProductForm
         onSubmit={onSubmit}
         isLoading={isLoading}

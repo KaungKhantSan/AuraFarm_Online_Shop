@@ -12,7 +12,11 @@ const Main = () => {
   const isAuthPage =
     AUTH_ROUTES.includes(pathname) || pathname.startsWith("/reset-password");
   const isAdminPage = pathname.startsWith("/admin");
-  const showShopChrome = !isAuthPage && !isAdminPage;
+  const isOrderPage =
+    pathname === "/orders" ||
+    pathname === "/order-success" ||
+    pathname === "/order-cancelled";
+  const showShopChrome = !isAuthPage && !isAdminPage && !isOrderPage;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">

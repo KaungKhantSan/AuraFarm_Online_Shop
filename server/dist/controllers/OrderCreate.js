@@ -13,19 +13,14 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateOrderStatus = exports.getAllOrder = exports.getOrderByUserId = exports.sessionCompleted = exports.CreateOrderSession = void 0;
-const dotenv_1 = __importDefault(require("dotenv"));
-const stripe_1 = __importDefault(require("stripe"));
 const asyncHandler_1 = __importDefault(require("../utils/asyncHandler"));
 const orderSchema_1 = __importDefault(require("../models/orderSchema"));
 const tempCart_1 = __importDefault(require("../models/tempCart"));
 const productSchema_1 = require("../models/productSchema");
-dotenv_1.default.config({ path: ".env" });
+const stripe_1 = require("../config/stripe");
 //@route method - POST | path - api/create-order
 //@desc create order and checkout session
 //@access private/Login User
-const stripe = new stripe_1.default(process.env.STRIPE_SECRET, {
-    apiVersion: "2026-11-18.endive",
-});
 exports.CreateOrderSession = (0, asyncHandler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b;
     const { items } = req.body;
@@ -98,7 +93,7 @@ exports.CreateOrderSession = (0, asyncHandler_1.default)((req, res) => __awaiter
         items: safeItems,
         userId: customer === null || customer === void 0 ? void 0 : customer._id,
     });
-    const session = yield stripe.checkout.sessions.create({
+    const session = yield stripe_1.stripe.checkout.sessions.create({
         allowed_payment_method_types: ["card"],
         line_items,
         mode: "payment",
@@ -123,7 +118,7 @@ exports.sessionCompleted = (0, asyncHandler_1.default)((req, res) => __awaiter(v
         res.status(400);
         throw new Error("Session id must be a string.");
     }
-    const session = yield stripe.checkout.sessions.retrieve(session_id);
+    const session = yield stripe_1.stripe.checkout.sessions.retrieve(session_id);
     if (!session || session.payment_status !== "paid") {
         res.status(403);
         throw new Error("Payment not completed.");

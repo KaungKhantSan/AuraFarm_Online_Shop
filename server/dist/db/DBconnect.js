@@ -14,10 +14,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DBconnect = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
-const dotenv_1 = __importDefault(require("dotenv"));
-dotenv_1.default.config({
-    path: ".env",
-});
+require("../config/env");
 const DBconnect = () => __awaiter(void 0, void 0, void 0, function* () {
     try {
         let DBconnectionString = "";

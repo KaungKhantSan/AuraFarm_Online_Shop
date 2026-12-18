@@ -89,9 +89,6 @@ const Home = () => {
               Shop all products
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
-            <Button variant="outline" render={<Link to="/product/filter?sortBy=latest" />}>
-              See what's new
-            </Button>
           </div>
         </div>
       </section>

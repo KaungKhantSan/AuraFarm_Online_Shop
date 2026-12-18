@@ -1,9 +1,5 @@
-import dotenv from "dotenv";
 import { v2 as cloudinary } from "cloudinary";
-
-dotenv.config({
-  path: ".env",
-});
+import "../config/env";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_NAME!,

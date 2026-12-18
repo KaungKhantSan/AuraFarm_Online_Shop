@@ -45,27 +45,25 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+require("./config/env");
 const express_1 = __importStar(require("express"));
 const cors_1 = __importDefault(require("cors"));
-const dotenv_1 = __importDefault(require("dotenv"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const DBconnect_1 = require("./db/DBconnect");
 const User_1 = __importDefault(require("./routes/User"));
 const Product_1 = __importDefault(require("./routes/Product"));
 const Order_1 = __importDefault(require("./routes/Order"));
 const ErrorHandler_1 = __importDefault(require("./middlewares/ErrorHandler"));
-const stripe_1 = __importDefault(require("stripe"));
 const tempCart_1 = __importDefault(require("./models/tempCart"));
 const orderSchema_1 = __importDefault(require("./models/orderSchema"));
 const productSchema_1 = require("./models/productSchema");
-dotenv_1.default.config({
-    path: ".env",
-});
-const stripe = new stripe_1.default(process.env.STRIPE_SECRET);
-// Read the signing secret from the environment instead of hard-coding it in
-// source. It lives in .env as WEBHOOK_SECRET.
-const endpointSecret = process.env.WEBHOOK_SECRET;
-if (!endpointSecret) {
+const stripe_1 = require("./config/stripe");
+const stripeWebhook_1 = require("./utils/stripeWebhook");
+// A comma-separated list allows old and new signing secrets to overlap while
+// rotating. Local `stripe listen` events are signed with the secret printed by
+// the CLI; Dashboard endpoints use the endpoint's own signing secret.
+const webhookSecrets = (0, stripeWebhook_1.parseWebhookSecrets)();
+if (webhookSecrets.length === 0) {
     throw new Error("WEBHOOK_SECRET is not configured.");
 }
 const app = (0, express_1.default)();
@@ -87,17 +85,37 @@ app.use((0, cors_1.default)({
 }));
 app.use((0, cookie_parser_1.default)());
 app.post("/stripe/webhook", express_1.default.raw({ type: "application/json" }), (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+    var _a, _b, _c;
     const signature = req.headers["stripe-signature"];
-    if (!signature) {
+    const rawBody = req.body;
+    if (typeof signature !== "string" || signature.length === 0) {
+        console.warn("Stripe webhook rejected: missing signature header.", {
+            contentType: req.headers["content-type"],
+            bodyType: Buffer.isBuffer(rawBody) ? "buffer" : typeof rawBody,
+        });
         return res.status(400).json({ message: "Missing Stripe signature." });
+    }
+    if (!Buffer.isBuffer(rawBody) && typeof rawBody !== "string") {
+        console.error("Stripe webhook rejected: raw request body was not captured.", {
+            contentType: req.headers["content-type"],
+            bodyType: rawBody === undefined ? "undefined" : typeof rawBody,
+            hint: "The /stripe/webhook route must receive the raw body before express.json().",
+        });
+        return res.status(400).json({ message: "Invalid request body." });
     }
     let event;
     try {
-        event = stripe.webhooks.constructEvent(req.body, signature, endpointSecret);
+        event = (0, stripeWebhook_1.constructStripeEvent)(stripe_1.stripe, rawBody, signature, webhookSecrets);
     }
     catch (err) {
-        console.log("Webhook signature verification failed.", err.message);
+        const reason = err instanceof Error ? err.message : String(err);
+        console.error("Webhook signature verification failed.", {
+            reason,
+            contentType: req.headers["content-type"],
+            bodyBytes: rawBody.length,
+            configuredSecrets: (0, stripeWebhook_1.describeWebhookSecrets)(webhookSecrets),
+            hint: "WEBHOOK_SECRET must match the sender: use the secret printed by `stripe listen` for local forwarding, or the Dashboard endpoint's signing secret. Multiple secrets can be comma-separated. Restart the server after changing .env.",
+        });
         return res.status(400).json({ message: "Invalid signature." });
     }
     if (event.type !== "checkout.session.completed") {
@@ -153,7 +171,11 @@ app.post("/stripe/webhook", express_1.default.raw({ type: "application/json" }),
         return res.sendStatus(200);
     }
     catch (err) {
-        console.log("Webhook handler failed.", err.message);
+        console.error("Webhook handler failed.", {
+            eventId: event.id,
+            eventType: event.type,
+            reason: (_c = err === null || err === void 0 ? void 0 : err.message) !== null && _c !== void 0 ? _c : String(err),
+        });
         // Returning 500 lets Stripe retry the event.
         return res.status(500).json({ message: "Webhook handler failed." });
     }

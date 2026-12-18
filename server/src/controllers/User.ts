@@ -68,10 +68,12 @@ export const LoginUser = aysncHandler(async (req: Request, res: Response) => {
 //@desc Logout User
 //@access Public
 
-export const LogoutUser = aysncHandler(async (req: Request, res: Response) => {
-  res.cookie("token", "", {
+export const LogoutUser = aysncHandler(async (_req: Request, res: Response) => {
+  res.clearCookie("token", {
     httpOnly: true,
-    expires: new Date(0),
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
   });
 
   res.status(200).json({ message: "You have been logged out." });

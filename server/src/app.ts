@@ -1,28 +1,29 @@
+import "./config/env";
 import express, { json } from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import cooki_parser from "cookie-parser";
 import { DBconnect } from "./db/DBconnect";
 import UserRoute from "./routes/User";
 import ProductRoute from "./routes/Product";
 import OrderRoute from "./routes/Order";
 import ErrorHandler from "./middlewares/ErrorHandler";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import TempCart from "./models/tempCart";
 import Order from "./models/orderSchema";
 import { Product } from "./models/productSchema";
+import { stripe } from "./config/stripe";
+import {
+  constructStripeEvent,
+  describeWebhookSecrets,
+  parseWebhookSecrets,
+} from "./utils/stripeWebhook";
 
-dotenv.config({
-  path: ".env",
-});
+// A comma-separated list allows old and new signing secrets to overlap while
+// rotating. Local `stripe listen` events are signed with the secret printed by
+// the CLI; Dashboard endpoints use the endpoint's own signing secret.
+const webhookSecrets = parseWebhookSecrets();
 
-const stripe = new Stripe(process.env.STRIPE_SECRET!);
-
-// Read the signing secret from the environment instead of hard-coding it in
-// source. It lives in .env as WEBHOOK_SECRET.
-const endpointSecret = process.env.WEBHOOK_SECRET;
-
-if (!endpointSecret) {
+if (webhookSecrets.length === 0) {
   throw new Error("WEBHOOK_SECRET is not configured.");
 }
 
@@ -56,19 +57,40 @@ app.post(
   express.raw({ type: "application/json" }),
   async (req, res) => {
     const signature = req.headers["stripe-signature"];
-    if (!signature) {
+    const rawBody = req.body;
+
+    if (typeof signature !== "string" || signature.length === 0) {
+      console.warn("Stripe webhook rejected: missing signature header.", {
+        contentType: req.headers["content-type"],
+        bodyType: Buffer.isBuffer(rawBody) ? "buffer" : typeof rawBody,
+      });
       return res.status(400).json({ message: "Missing Stripe signature." });
+    }
+
+    if (!Buffer.isBuffer(rawBody) && typeof rawBody !== "string") {
+      console.error(
+        "Stripe webhook rejected: raw request body was not captured.",
+        {
+          contentType: req.headers["content-type"],
+          bodyType: rawBody === undefined ? "undefined" : typeof rawBody,
+          hint: "The /stripe/webhook route must receive the raw body before express.json().",
+        },
+      );
+      return res.status(400).json({ message: "Invalid request body." });
     }
 
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(
-        req.body,
-        signature,
-        endpointSecret,
-      );
-    } catch (err: any) {
-      console.log("Webhook signature verification failed.", err.message);
+      event = constructStripeEvent(stripe, rawBody, signature, webhookSecrets);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.error("Webhook signature verification failed.", {
+        reason,
+        contentType: req.headers["content-type"],
+        bodyBytes: rawBody.length,
+        configuredSecrets: describeWebhookSecrets(webhookSecrets),
+        hint: "WEBHOOK_SECRET must match the sender: use the secret printed by `stripe listen` for local forwarding, or the Dashboard endpoint's signing secret. Multiple secrets can be comma-separated. Restart the server after changing .env.",
+      });
       return res.status(400).json({ message: "Invalid signature." });
     }
 
@@ -152,7 +174,11 @@ app.post(
       await TempCart.findByIdAndDelete(tempCartId);
       return res.sendStatus(200);
     } catch (err: any) {
-      console.log("Webhook handler failed.", err.message);
+      console.error("Webhook handler failed.", {
+        eventId: event.id,
+        eventType: event.type,
+        reason: err?.message ?? String(err),
+      });
       // Returning 500 lets Stripe retry the event.
       return res.status(500).json({ message: "Webhook handler failed." });
     }
