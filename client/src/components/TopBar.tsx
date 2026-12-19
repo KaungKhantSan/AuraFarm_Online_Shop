@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCurrentUserQuery, useLogoutMutation } from "@/store/slices/userApi";
 import { removeUserInfo } from "@/store/slices/auth";
+import { clearCart } from "@/store/slices/cart";
 import { apiSlice } from "@/store/slices/api";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useEffect } from "react";
@@ -29,19 +30,27 @@ const TopBar = ({ toggleCart }: toggleProps) => {
   const [logoutMutation, { isLoading }] = useLogoutMutation();
   const dispatch = useDispatch();
   // Only ask who is logged in when we believe someone is.
-  const { data: currentUser, isError } = useCurrentUserQuery(undefined, {
+  const {
+    data: currentUser,
+    isError,
+    isLoading: isLoadingUser,
+  } = useCurrentUserQuery(undefined, {
     skip: !userInfo,
   });
   const navigate = useNavigate();
   const productInCart = useSelector((state: RootState) =>
     state.cart.item.reduce((total, item) => total + item.quantity, 0),
   );
+  // Admins manage the store; they do not shop, so they get no cart access.
+  const isAdmin = currentUser?.role === "admin";
+  const canUseCart = Boolean(userInfo) && !isLoadingUser && !isAdmin;
 
   // If the cookie has expired, quietly clear the stale local session. This must
   // not navigate: every page renders the top bar, including public ones.
   useEffect(() => {
     if (isError && userInfo) {
       dispatch(removeUserInfo());
+      dispatch(clearCart());
     }
   }, [isError, userInfo, dispatch]);
 
@@ -52,6 +61,7 @@ const TopBar = ({ toggleCart }: toggleProps) => {
       // Even if the request fails, clear the local session.
     } finally {
       dispatch(removeUserInfo());
+      dispatch(clearCart());
       dispatch(apiSlice.util.resetApiState());
       navigate("/");
     }
@@ -78,22 +88,24 @@ const TopBar = ({ toggleCart }: toggleProps) => {
         <div className="flex items-center gap-1 sm:gap-2">
           <ThemeToggle className={iconButton} />
 
-          <button
-            type="button"
-            onClick={toggleCart}
-            className={`${iconButton} relative`}
-            aria-label={`Open cart${productInCart > 0 ? `, ${productInCart} item${productInCart === 1 ? "" : "s"}` : ""}`}
-          >
-            <ShoppingBag className="size-5" aria-hidden="true" />
-            {productInCart > 0 && (
-              <span
-                aria-hidden="true"
-                className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white"
-              >
-                {productInCart > 9 ? "9+" : productInCart}
-              </span>
-            )}
-          </button>
+          {canUseCart && (
+            <button
+              type="button"
+              onClick={toggleCart}
+              className={`${iconButton} relative`}
+              aria-label={`Open cart${productInCart > 0 ? `, ${productInCart} item${productInCart === 1 ? "" : "s"}` : ""}`}
+            >
+              <ShoppingBag className="size-5" aria-hidden="true" />
+              {productInCart > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white"
+                >
+                  {productInCart > 9 ? "9+" : productInCart}
+                </span>
+              )}
+            </button>
+          )}
 
           {userInfo ? (
             <DropdownMenu>
@@ -110,11 +122,13 @@ const TopBar = ({ toggleCart }: toggleProps) => {
                     <User className="size-4" aria-hidden="true" />
                     Profile
                   </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link to="/orders" />}>
-                    <Package className="size-4" aria-hidden="true" />
-                    My orders
-                  </DropdownMenuItem>
-                  {currentUser?.role === "admin" && (
+                  {!isLoadingUser && !isAdmin && (
+                    <DropdownMenuItem render={<Link to="/orders" />}>
+                      <Package className="size-4" aria-hidden="true" />
+                      My orders
+                    </DropdownMenuItem>
+                  )}
+                  {isAdmin && (
                     <DropdownMenuItem
                       render={<Link to="/admin/manage-products" />}
                     >

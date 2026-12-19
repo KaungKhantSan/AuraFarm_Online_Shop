@@ -10,7 +10,6 @@ import Login from "./Pages/Login.tsx";
 import ProductDetails from "./Pages/ProductDetails.tsx";
 import { Provider } from "react-redux";
 import { persistor, store } from "./store/index.ts";
-import { Toaster } from "./components/ui/toast.tsx";
 import IsLogin from "./Pages/protector/IsLogin.tsx";
 import Profile from "./Pages/Profile.tsx";
 import ForgotPassword from "./Pages/ForgotPassword.tsx";
@@ -147,7 +146,6 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Provider store={store}>
       <PersistGate persistor={persistor}>
-        <Toaster />
         <Suspense fallback={<Loader label="Loading" />}>
           <RouterProvider router={router} />
         </Suspense>

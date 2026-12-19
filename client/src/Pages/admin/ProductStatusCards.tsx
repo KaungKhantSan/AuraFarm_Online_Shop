@@ -21,7 +21,7 @@ function ProductStatusCards({
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
         </CardTitle>
-        <Package className={`size-4 shrink-0 ${iconColor}`} aria-hidden="true" />
+        <Package className={`size-5 shrink-0 ${iconColor}`} aria-hidden="true" />
       </CardHeader>
       <CardContent>
         {isLoading ? (

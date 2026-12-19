@@ -1,9 +1,6 @@
 import mongoose from "mongoose";
-import dotenv from "dotenv";
+import "../config/env";
 
-dotenv.config({
-  path: ".env",
-});
 export const DBconnect = async () => {
   try {
     let DBconnectionString = "";
