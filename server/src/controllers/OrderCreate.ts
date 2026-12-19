@@ -1,22 +1,15 @@
-import dotenv from "dotenv";
 import { Request, Response } from "express";
 import { Types } from "mongoose";
-import Stripe from "stripe";
 import { AuthRequest } from "../middlewares/authMiddleware";
 import aysncHandler from "../utils/asyncHandler";
 import Order, { OrderItem } from "../models/orderSchema";
 import TempCart from "../models/tempCart";
 import { Product } from "../models/productSchema";
-
-dotenv.config({ path: ".env" });
+import { stripe } from "../config/stripe";
 
 //@route method - POST | path - api/create-order
 //@desc create order and checkout session
 //@access private/Login User
-
-const stripe = new Stripe(process.env.STRIPE_SECRET!, {
-  apiVersion: "2026-11-18.endive",
-});
 
 export const CreateOrderSession = aysncHandler(
   async (req: AuthRequest, res: Response) => {

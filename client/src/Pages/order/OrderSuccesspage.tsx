@@ -6,6 +6,7 @@ import { CircleCheck } from "lucide-react";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { Link, useSearchParams } from "react-router";
+import { getColorName } from "@/lib/colorName";
 
 function OrderSuccesspage() {
   const [searchParam] = useSearchParams();
@@ -89,7 +90,8 @@ function OrderSuccesspage() {
               <div>
                 <p className="font-medium">{product.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  Qty {product.quantity} · {product.size} · {product.color}
+                  Qty {product.quantity} · {product.size} ·{" "}
+                  {getColorName(product.color)}
                 </p>
               </div>
               <div className="font-medium tabular-nums">

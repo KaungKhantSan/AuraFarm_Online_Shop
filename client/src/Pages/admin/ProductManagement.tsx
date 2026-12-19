@@ -12,6 +12,7 @@ import ProductStatusCards from "./ProductStatusCards";
 import ProductTable from "@/components/products/ProductTable";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 function ProductManagement() {
   const {
@@ -40,18 +41,16 @@ function ProductManagement() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Products</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your product inventory
-          </p>
-        </div>
-        <Button render={<Link to="/admin/product-create" />}>
-          <PackagePlus className="size-4" aria-hidden="true" />
-          Create product
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="Products"
+        description="Manage your product inventory"
+        action={
+          <Button render={<Link to="/admin/product-create" />} className="h-9">
+            <PackagePlus className="size-4" aria-hidden="true" />
+            Create product
+          </Button>
+        }
+      />
 
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <ProductStatusCards

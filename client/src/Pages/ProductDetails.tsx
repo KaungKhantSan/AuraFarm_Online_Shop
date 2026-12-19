@@ -3,13 +3,16 @@ import { Link, useParams } from "react-router";
 import RatingConverter from "../common/RatingConverter";
 import { ChevronLeft, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useGetProductDetailsQuery } from "@/store/slices/product";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "@/store/slices/cart";
 import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { RootState } from "@/store";
+import { useCurrentUserQuery } from "@/store/slices/userApi";
+import { getColorName } from "@/lib/colorName";
 
 function ProductDetails() {
   const [selectedImage, setSelectedImage] = useState<string>();
@@ -18,6 +21,15 @@ function ProductDetails() {
   const [quantity, setQuantity] = useState<number>(1);
   const { id } = useParams();
   const dispatch = useDispatch();
+  const userInfo = useSelector((state: RootState) => state.auth.userInfo);
+  const { data: currentUser, isLoading: isLoadingUser } = useCurrentUserQuery(
+    undefined,
+    {
+      skip: !userInfo,
+    },
+  );
+  const isAdmin = currentUser?.role === "admin";
+  const isGuest = !userInfo;
 
   const {
     data: products,
@@ -63,9 +75,7 @@ function ProductDetails() {
         <p className="text-sm text-muted-foreground">
           It may have been removed or the link is broken.
         </p>
-        <Button render={<Link to="/product/filter" />}>
-          Back to products
-        </Button>
+        <Button render={<Link to="/" />}>Back to products</Button>
       </div>
     );
   }
@@ -74,6 +84,14 @@ function ProductDetails() {
   const maxQuantity = Math.max(1, products.instock_count);
 
   const ProductAddToCartHandler = () => {
+    if (isGuest) {
+      toast.add({
+        type: "warning",
+        description: "Please sign in to add items to your cart.",
+      });
+      return;
+    }
+
     if (outOfStock) {
       toast.add({
         type: "warning",
@@ -102,7 +120,7 @@ function ProductDetails() {
   return (
     <section className="mt-2">
       <Link
-        to="/product/filter"
+        to="/"
         className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
@@ -188,9 +206,9 @@ function ProductDetails() {
                       key={color}
                       type="button"
                       onClick={() => setSelectedColor(color)}
-                      aria-label={`Select color ${color}`}
+                      aria-label={`Select color ${getColorName(color)}`}
                       aria-pressed={isSelected}
-                      title={color}
+                      title={getColorName(color)}
                       className={`size-8 rounded-full ring-2 ring-offset-2 ring-offset-background transition-shadow focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 ${
                         isSelected ? "ring-foreground" : "ring-transparent"
                       }`}
@@ -229,46 +247,64 @@ function ProductDetails() {
             </div>
           )}
 
-          {/* Quantity + add to cart */}
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <div className="flex items-center rounded-full border border-border">
-              <button
-                type="button"
-                onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                disabled={quantity <= 1}
-                aria-label="Decrease quantity"
-                className="grid size-10 place-items-center rounded-l-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Minus className="size-4" aria-hidden="true" />
-              </button>
-              <span
-                className="min-w-10 text-center text-sm font-medium tabular-nums"
-                aria-live="polite"
-              >
-                {quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  setQuantity((prev) => Math.min(maxQuantity, prev + 1))
-                }
-                disabled={quantity >= maxQuantity || outOfStock}
-                aria-label="Increase quantity"
-                className="grid size-10 place-items-center rounded-r-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Plus className="size-4" aria-hidden="true" />
-              </button>
+          {/* Quantity + add to cart. Guests must sign in; admins browse only. */}
+          {isGuest ? (
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button render={<Link to="/login" />} className="h-10">
+                Sign in to add to cart
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                You need an account to add items to your cart.
+              </p>
             </div>
+          ) : isAdmin ? (
+            <p className="mt-8 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+              Admin accounts can browse products but cannot add items to the
+              cart.
+            </p>
+          ) : isLoadingUser ? (
+            <Skeleton className="mt-8 h-10 w-full max-w-xs rounded-lg" />
+          ) : (
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="flex items-center rounded-full border border-border">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
+                  disabled={quantity <= 1}
+                  aria-label="Decrease quantity"
+                  className="grid size-10 place-items-center rounded-l-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Minus className="size-4" aria-hidden="true" />
+                </button>
+                <span
+                  className="min-w-10 text-center text-sm font-medium tabular-nums"
+                  aria-live="polite"
+                >
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQuantity((prev) => Math.min(maxQuantity, prev + 1))
+                  }
+                  disabled={quantity >= maxQuantity || outOfStock}
+                  aria-label="Increase quantity"
+                  className="grid size-10 place-items-center rounded-r-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                </button>
+              </div>
 
-            <Button
-              onClick={ProductAddToCartHandler}
-              disabled={outOfStock}
-              className="h-10 flex-1 min-w-44"
-            >
-              <ShoppingBag className="size-4" aria-hidden="true" />
-              {outOfStock ? "Out of stock" : "Add to cart"}
-            </Button>
-          </div>
+              <Button
+                onClick={ProductAddToCartHandler}
+                disabled={outOfStock}
+                className="h-10 flex-1 min-w-44"
+              >
+                <ShoppingBag className="size-4" aria-hidden="true" />
+                {outOfStock ? "Out of stock" : "Add to cart"}
+              </Button>
+            </div>
+          )}
 
           {!outOfStock && products.instock_count <= 10 && (
             <p className="mt-3 text-sm text-muted-foreground">
