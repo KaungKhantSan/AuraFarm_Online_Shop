@@ -12,22 +12,22 @@ const pages: Page[] = [
   {
     name: "Manage Products",
     path: "/admin/manage-products",
-    icon: <Package className="size-6" aria-hidden="true" />,
+    icon: <Package className="size-12" aria-hidden="true" />,
   },
   {
     name: "Dashboard",
     path: "/admin/dashBoard",
-    icon: <ChartLine className="size-6" aria-hidden="true" />,
+    icon: <ChartLine className="size-12" aria-hidden="true" />,
   },
   {
     name: "User Management",
     path: "/admin/manage-user",
-    icon: <UserCog className="size-6" aria-hidden="true" />,
+    icon: <UserCog className="size-12" aria-hidden="true" />,
   },
   {
     name: "Order Management",
     path: "/admin/orders-management",
-    icon: <PenLine className="size-6" aria-hidden="true" />,
+    icon: <PenLine className="size-12" aria-hidden="true" />,
   },
 ];
 
