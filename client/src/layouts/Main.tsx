@@ -16,7 +16,9 @@ const Main = () => {
     pathname === "/orders" ||
     pathname === "/order-success" ||
     pathname === "/order-cancelled";
-  const showShopChrome = !isAuthPage && !isAdminPage && !isOrderPage;
+  const isProfilePage = pathname === "/profile";
+  const showShopChrome =
+    !isAuthPage && !isAdminPage && !isOrderPage && !isProfilePage;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
