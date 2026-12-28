@@ -7,7 +7,6 @@ import {
   SelectValue,
 } from "../ui/select";
 import { useChangeOrderStatusMutation } from "@/store/slices/orderApi";
-import { Check } from "lucide-react";
 import { toast } from "@/components/ui/toast";
 
 type OrderStatus = "pending" | "paid" | "shipped" | "delivered" | "cancelled";
@@ -65,12 +64,7 @@ function OrderStatusDropDown({
       <SelectContent>
         {statuses.map((item) => (
           <SelectItem value={item.value} key={item.value}>
-            <span className="flex items-center gap-1">
-              {item.label}
-              {selectedStatus === item.value && (
-                <Check className="size-4 text-emerald-600" aria-hidden="true" />
-              )}
-            </span>
+            {item.label}
           </SelectItem>
         ))}
       </SelectContent>
